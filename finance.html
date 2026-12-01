@@ -1569,7 +1569,7 @@
                         </div>
                         <div>
                             <h1 class="text-xl font-bold text-gray-800">佳信水产财务系统</h1>
-                            <p class="text-xs text-gray-500">v5.2 | 防覆盖版</p>
+                            <p class="text-xs text-gray-500">v5.3 | 防覆盖版</p>
                         </div>
                     </div>
                     <div class="flex items-center space-x-3">
@@ -1628,7 +1628,7 @@
                             </div>
                             <div>
                                 <h1 class="text-lg font-bold text-gray-800">佳信水产财务</h1>
-                                <p class="text-xs text-gray-500">v5.2 | 防覆盖版版</p>
+                                <p class="text-xs text-gray-500">v5.3 | 防覆盖版</p>
                             </div>
                         </div>
                         <div class="sync-status" id="syncStatusMobile" onclick="forceRefreshFromCloud()" style="cursor: pointer;">
@@ -1791,6 +1791,9 @@
                     </button>
                     <button onclick="openWeChatReconcile()" class="bg-gradient-to-r from-green-500 to-emerald-600 text-white px-4 py-2 rounded-lg hover:from-green-600 hover:to-emerald-700 flex items-center space-x-2 shadow-md text-sm" title="核对财务微信收付款余额">
                         <span>💚 微信对账</span>
+                    </button>
+                    <button onclick="openBankReconcile()" class="bg-gradient-to-r from-blue-500 to-indigo-600 text-white px-4 py-2 rounded-lg hover:from-blue-600 hover:to-indigo-700 flex items-center space-x-2 shadow-md text-sm" title="核对公司账户（银行卡）收付款余额">
+                        <span>🏦 公司账户对账</span>
                     </button>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
@@ -3064,6 +3067,102 @@
                     </table>
                 </div>
                 <p id="wechatNote" class="text-xs text-gray-400 mt-3"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 公司账户对账模态框 -->
+    <div id="bankReconcileModal" class="modal">
+        <div class="modal-content" style="max-width: 980px;">
+            <div class="p-6 border-b border-gray-200 flex justify-between items-center">
+                <h3 class="text-xl font-bold text-blue-700">🏦 公司账户余额核对</h3>
+                <button onclick="closeModal('bankReconcileModal')" class="text-gray-400 hover:text-gray-600">✕</button>
+            </div>
+            <div class="p-6">
+                <div class="flex flex-wrap gap-3 items-end mb-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-600 mb-1">期初账户余额</label>
+                        <input type="number" id="bankOpening" value="0" step="0.01" class="px-3 py-2 border rounded-lg w-36" oninput="renderBankList()">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-600 mb-1">开始日期</label>
+                        <input type="date" id="bankStart" class="px-3 py-2 border rounded-lg" onchange="renderBankList()">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-600 mb-1">结束日期</label>
+                        <input type="date" id="bankEnd" class="px-3 py-2 border rounded-lg" onchange="renderBankList()">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-600 mb-1">类型</label>
+                        <select id="bankCat" class="px-3 py-2 border rounded-lg" onchange="renderBankList()">
+                            <option value="">全部</option>
+                            <option value="invest">💰 股东出资</option>
+                            <option value="income">💚 收款</option>
+                            <option value="payment">💸 付款</option>
+                            <option value="expense">🧾 费用支出</option>
+                        </select>
+                    </div>
+                    <div class="flex-1 min-w-[180px]">
+                        <label class="block text-sm font-medium text-gray-600 mb-1">搜索</label>
+                        <input type="text" id="bankSearch" placeholder="搜对方/备注/金额..." class="px-3 py-2 border rounded-lg w-full" onkeyup="renderBankList()">
+                    </div>
+                    <button onclick="resetBankFilters()" class="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-lg">重置</button>
+                </div>
+
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">
+                    <div class="bg-indigo-50 border border-indigo-200 rounded-lg p-3 text-center">
+                        <div class="text-xs text-indigo-600 font-medium">💰 股东出资</div>
+                        <div id="bankInvestTotal" class="text-xl font-bold text-indigo-700">¥0.00</div>
+                        <div id="bankInvestCount" class="text-xs text-gray-400 mt-1">0 笔</div>
+                    </div>
+                    <div class="bg-green-50 border border-green-200 rounded-lg p-3 text-center">
+                        <div class="text-xs text-green-600 font-medium">💚 收款合计</div>
+                        <div id="bankIncomeTotal" class="text-xl font-bold text-green-700">¥0.00</div>
+                        <div id="bankIncomeCount" class="text-xs text-gray-400 mt-1">0 笔</div>
+                    </div>
+                    <div class="bg-orange-50 border border-orange-200 rounded-lg p-3 text-center">
+                        <div class="text-xs text-orange-600 font-medium">💸 付款合计</div>
+                        <div id="bankPayTotal" class="text-xl font-bold text-orange-700">¥0.00</div>
+                        <div id="bankPayCount" class="text-xs text-gray-400 mt-1">0 笔</div>
+                    </div>
+                    <div class="bg-red-50 border border-red-200 rounded-lg p-3 text-center">
+                        <div class="text-xs text-red-600 font-medium">🧾 费用支出合计</div>
+                        <div id="bankExpenseTotal" class="text-xl font-bold text-red-700">¥0.00</div>
+                        <div id="bankExpenseCount" class="text-xs text-gray-400 mt-1">0 笔</div>
+                    </div>
+                    <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 text-center">
+                        <div class="text-xs text-blue-600 font-medium">账面应有余额</div>
+                        <div id="bankBalance" class="text-xl font-bold text-blue-700">¥0.00</div>
+                        <div id="bankBalanceDiff" class="text-xs mt-1 text-gray-400"></div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap gap-3 items-end mb-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-600 mb-1">银行实际余额（对账用）</label>
+                        <input type="number" id="bankActual" step="0.01" placeholder="输入银行APP里的余额" class="px-3 py-2 border rounded-lg w-52" oninput="renderBankList()">
+                    </div>
+                    <p class="text-xs text-gray-400 pb-2">填入实际余额后，「账面应有余额」下方会显示差额，差额不为 0 就说明有漏记或多记</p>
+                </div>
+
+                <div style="overflow-x:auto; -webkit-overflow-scrolling:touch;">
+                    <table class="w-full" style="min-width:860px;">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500">日期</th>
+                                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500">类型</th>
+                                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500">对方/类别</th>
+                                <th class="px-3 py-2 text-right text-xs font-medium text-gray-500">收入</th>
+                                <th class="px-3 py-2 text-right text-xs font-medium text-gray-500">支出</th>
+                                <th class="px-3 py-2 text-right text-xs font-medium text-gray-500">结余</th>
+                                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500">备注</th>
+                                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500">来源</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bankList" class="divide-y divide-gray-200"></tbody>
+                    </table>
+                </div>
+                <p id="bankNote" class="text-xs text-gray-400 mt-3"></p>
             </div>
         </div>
     </div>
@@ -7986,6 +8085,222 @@ function downloadExpenseStatement() {
 
             const note = document.getElementById('wechatNote');
             if (note) note.textContent = '口径：收款/付款=收付款明细中备注含“财务微信”的流水（可用上方日期/搜索筛选）；费用支出=费用管理中备注含“财务微信”的全部已付（费用行已付+付款流水行），打开即自动统计，无需再筛选；余额=期初+收款−付款−费用支出。';
+        }
+
+        // ==================== 公司账户对账 ====================
+        // 规则：与微信对账互补——股东出资全部计入公司账户；备注不含“财务微信”的收付款、
+        // 以及备注/类别/支付方式不含“财务微信”的费用支出，都计入公司账户。
+        let bankRowsCache = [];
+
+        function openBankReconcile() {
+            buildBankRows();
+            renderBankList();
+            document.getElementById('bankReconcileModal').classList.add('active');
+        }
+
+        function resetBankFilters() {
+            document.getElementById('bankOpening').value = '0';
+            document.getElementById('bankStart').value = '';
+            document.getElementById('bankEnd').value = '';
+            document.getElementById('bankSearch').value = '';
+            document.getElementById('bankCat').value = '';
+            document.getElementById('bankActual').value = '';
+            renderBankList();
+        }
+
+        function buildBankRows() {
+            const rows = [];
+            // 股东出资（全部进入公司账户）
+            (data.shareholders || []).forEach(s => {
+                rows.push({
+                    date: s.date,
+                    ts: parseInt((s.id || '').replace(/\D/g, '')) || 0,
+                    category: 'invest',
+                    party: s.name || '股东',
+                    amount: s.amount || 0,
+                    remark: '股东出资',
+                    src: '股东投资'
+                });
+            });
+            // 收付款明细：备注不含“财务微信”的计入公司账户
+            (data.transactions || []).forEach(t => {
+                if ((t.remark || '').includes('财务微信')) return;
+                if (t.type === 'income' && !t.isExpensePayment) {
+                    rows.push({
+                        date: t.date,
+                        ts: parseInt((t.id || '').replace(/\D/g, '')) || 0,
+                        category: 'income',
+                        party: t.partyName || '',
+                        amount: t.amount || 0,
+                        remark: t.remark || '',
+                        src: '收付款明细·收款'
+                    });
+                } else if (t.type === 'expense' && !t.isExpensePayment) {
+                    rows.push({
+                        date: t.date,
+                        ts: parseInt((t.id || '').replace(/\D/g, '')) || 0,
+                        category: 'payment',
+                        party: t.partyName || '',
+                        amount: t.amount || 0,
+                        remark: t.remark || '',
+                        src: '收付款明细·付款'
+                    });
+                }
+            });
+            rows.sort((a, b) => a.date === b.date ? (a.ts - b.ts) : (a.date < b.date ? -1 : 1));
+            bankRowsCache = rows;
+        }
+
+        // 费用支出（公司账户口径）：备注/类别/支付方式不含“财务微信”的费用
+        function buildBankExpenseRows() {
+            const kw = '财务微信';
+
+            let exps = (data.expenses || []).slice();
+            exps = exps.filter(e => {
+                const r = (e.remark || '').toLowerCase();
+                const t = ((EXPENSE_TYPES[e.type] || {}).name || e.type || '').toLowerCase();
+                return !r.includes(kw) && !t.includes(kw);
+            });
+
+            let pays = (data.expensePayments || []).slice();
+            pays = pays.filter(p => {
+                const r = (p.remark || '').toLowerCase();
+                const t = ((EXPENSE_TYPES[p.expenseType] || {}).name || p.expenseType || '').toLowerCase();
+                const m = (p.paymentMethod || '').toLowerCase();
+                return !r.includes(kw) && !t.includes(kw) && !m.includes(kw);
+            });
+
+            // 注意：统计“登记已付”时要减去关联流水已覆盖的部分，防止同一笔付款算两遍
+            const flowByIdAll = {};
+            (data.expensePayments || []).forEach(p => {
+                if (p.expenseId) flowByIdAll[p.expenseId] = (flowByIdAll[p.expenseId] || 0) + (p.amount || 0);
+            });
+
+            const rows = [];
+            const related = pays.filter(p => p.expenseId);
+            const direct = pays.filter(p => !p.expenseId);
+            // 1) 费用单：只计“登记已付”中未被付款流水覆盖的差额
+            exps.forEach(e => {
+                const excess = Math.max(0, (e.paidAmount || 0) - (flowByIdAll[e.id] || 0));
+                if (excess <= 0) return;
+                rows.push({
+                    date: e.date,
+                    ts: parseInt((e.id || '').replace(/\D/g, '')) || 0,
+                    category: 'expense',
+                    party: (EXPENSE_TYPES[e.type] || {}).name || e.type || '费用',
+                    amount: excess,
+                    remark: e.remark || '',
+                    src: '费用管理'
+                });
+            });
+            // 2) 关联费用单的付款流水
+            related.forEach(p => {
+                rows.push({
+                    date: p.date,
+                    ts: parseInt((p.id || '').replace(/\D/g, '')) || 0,
+                    category: 'expense',
+                    party: (EXPENSE_TYPES[p.expenseType] || {}).name || p.expenseType || '费用',
+                    amount: p.amount || 0,
+                    remark: (p.remark || '') + (p.paymentMethod ? ' · ' + p.paymentMethod : ''),
+                    src: '费用管理·流水'
+                });
+            });
+            // 3) 独立付款流水
+            direct.forEach(p => {
+                rows.push({
+                    date: p.date,
+                    ts: parseInt((p.id || '').replace(/\D/g, '')) || 0,
+                    category: 'expense',
+                    party: (EXPENSE_TYPES[p.expenseType] || {}).name || p.expenseType || '费用',
+                    amount: p.amount || 0,
+                    remark: (p.remark || '') + (p.paymentMethod ? ' · ' + p.paymentMethod : ''),
+                    src: '费用管理·流水'
+                });
+            });
+            rows.sort((a, b) => a.date === b.date ? (a.ts - b.ts) : (a.date < b.date ? -1 : 1));
+            return rows;
+        }
+
+        function renderBankList() {
+            const opening = parseFloat(document.getElementById('bankOpening').value) || 0;
+            const actual = parseFloat(document.getElementById('bankActual').value);
+            const start = document.getElementById('bankStart').value;
+            const end = document.getElementById('bankEnd').value;
+            const kw = (document.getElementById('bankSearch').value || '').toLowerCase().trim();
+            const cat = document.getElementById('bankCat').value;
+
+            // 股东出资/收款/付款：公司账户自己的筛选
+            let incPayRows = bankRowsCache.slice();
+            if (start) incPayRows = incPayRows.filter(r => r.date >= start);
+            if (end) incPayRows = incPayRows.filter(r => r.date <= end);
+            if (kw) incPayRows = incPayRows.filter(r => (r.party + ' ' + r.remark + ' ' + r.amount + ' ' + r.src).toLowerCase().includes(kw));
+            if (cat === 'invest') incPayRows = incPayRows.filter(r => r.category === 'invest');
+            else if (cat === 'income') incPayRows = incPayRows.filter(r => r.category === 'income');
+            else if (cat === 'payment') incPayRows = incPayRows.filter(r => r.category === 'payment');
+            else if (cat === 'expense') incPayRows = [];
+
+            // 费用支出：公司账户口径
+            let expRows = (cat === 'invest' || cat === 'income' || cat === 'payment') ? [] : buildBankExpenseRows();
+            if (start) expRows = expRows.filter(r => r.date >= start);
+            if (end) expRows = expRows.filter(r => r.date <= end);
+            if (kw) expRows = expRows.filter(r => (r.party + ' ' + r.remark + ' ' + r.amount + ' ' + r.src).toLowerCase().includes(kw));
+
+            // 先按时间正序计算每笔结余，再按日期从近到远显示
+            const asc = incPayRows.concat(expRows).sort((a, b) => a.date === b.date ? (a.ts - b.ts) : (a.date < b.date ? -1 : 1));
+            let running = opening;
+            asc.forEach(r => { running += ((r.category === 'income' || r.category === 'invest') ? r.amount : -r.amount); r.bal = running; });
+            const rows = asc.slice().sort((a, b) => a.date === b.date ? (b.ts - a.ts) : (a.date < b.date ? 1 : -1));
+
+            let invest = 0, income = 0, payment = 0, expense = 0, balance = opening;
+            let investCount = 0, incomeCount = 0, paymentCount = 0, expenseCount = 0;
+            const catMeta = {
+                invest: { label: '股东出资', badge: 'status-paid', color: '#4f46e5' },
+                income: { label: '收款', badge: 'status-paid', color: '#059669' },
+                payment: { label: '付款', badge: 'status-partial', color: '#ea580c' },
+                expense: { label: '费用支出', badge: 'status-pending', color: '#dc2626' }
+            };
+            const body = rows.map(r => {
+                const meta = catMeta[r.category] || catMeta.expense;
+                if (r.category === 'invest') { invest += r.amount; investCount++; }
+                else if (r.category === 'income') { income += r.amount; incomeCount++; }
+                else if (r.category === 'payment') { payment += r.amount; paymentCount++; }
+                else { expense += r.amount; expenseCount++; }
+                balance = r.bal;
+                const isIn = (r.category === 'income' || r.category === 'invest');
+                return `<tr>
+                    <td class="px-3 py-2 text-sm text-gray-500 whitespace-nowrap">${r.date}</td>
+                    <td class="px-3 py-2 text-sm"><span class="status-badge ${meta.badge}" style="font-size:10px;padding:2px 6px;">${meta.label}</span></td>
+                    <td class="px-3 py-2 text-sm whitespace-nowrap">${r.party}</td>
+                    <td class="px-3 py-2 text-sm text-right whitespace-nowrap" style="color:${r.category === 'invest' ? '#4f46e5' : '#059669'};font-weight:600;">${isIn ? '+' + r.amount.toFixed(2) : '-'}</td>
+                    <td class="px-3 py-2 text-sm text-right whitespace-nowrap" style="color:${meta.color};font-weight:600;">${!isIn ? '-' + r.amount.toFixed(2) : '-'}</td>
+                    <td class="px-3 py-2 text-sm text-right whitespace-nowrap" style="color:${balance < 0 ? '#dc2626' : '#2563eb'};font-weight:700;">${balance.toFixed(2)}</td>
+                    <td class="px-3 py-2 text-sm text-gray-500" style="max-width:300px;white-space:normal;word-break:break-all;">${r.remark || '-'}</td>
+                    <td class="px-3 py-2 text-xs text-gray-400 whitespace-nowrap">${r.src}</td>
+                </tr>`;
+            }).join('');
+
+            document.getElementById('bankInvestTotal').textContent = '¥' + invest.toFixed(2);
+            document.getElementById('bankIncomeTotal').textContent = '¥' + income.toFixed(2);
+            document.getElementById('bankPayTotal').textContent = '¥' + payment.toFixed(2);
+            document.getElementById('bankExpenseTotal').textContent = '¥' + expense.toFixed(2);
+            document.getElementById('bankInvestCount').textContent = investCount + ' 笔';
+            document.getElementById('bankIncomeCount').textContent = incomeCount + ' 笔';
+            document.getElementById('bankPayCount').textContent = paymentCount + ' 笔';
+            document.getElementById('bankExpenseCount').textContent = expenseCount + ' 笔';
+            const bookBalance = opening + invest + income - payment - expense;
+            document.getElementById('bankBalance').textContent = '¥' + bookBalance.toFixed(2);
+            const diffEl = document.getElementById('bankBalanceDiff');
+            if (!isNaN(actual) && document.getElementById('bankActual').value !== '') {
+                const diff = actual - bookBalance;
+                diffEl.textContent = (diff >= 0 ? '实际多 ' : '实际少 ') + '¥' + Math.abs(diff).toFixed(2);
+                diffEl.style.color = Math.abs(diff) < 1 ? '#059669' : '#dc2626';
+            } else {
+                diffEl.textContent = '';
+            }
+            document.getElementById('bankList').innerHTML = body || `<tr><td colspan="8" class="px-3 py-8 text-center text-gray-400">当前筛选条件下没有流水</td></tr>`;
+
+            const note = document.getElementById('bankNote');
+            if (note) note.textContent = '口径：股东出资+收付款明细中备注不含“财务微信”的流水+费用管理中备注/类别/支付方式不含“财务微信”的已付费用；余额=期初+股东出资+收款−付款−费用支出。与微信对账互补，两边相加等于总流动资金。今后记账时备注写清“财务微信”或“公司账号”，两边账才能一直对得上。';
         }
 
         // ==================== 图片处理 ====================
