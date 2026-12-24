@@ -5,52 +5,6 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>佳信水产财务系统 v6.1 · 仓库同页版</title>
-<script>
-/* Some file/preview sandboxes deny Web Storage. Fall back to page-memory storage. */
-(function() {
-  var fallbackKinds = [];
-  function installFallback(name) {
-    try {
-      var nativeStorage = window[name];
-      var probe = '__jiaxin_storage_probe__';
-      nativeStorage.setItem(probe, '1');
-      nativeStorage.removeItem(probe);
-      return false;
-    } catch (error) {
-      var values = new Map();
-      var memoryStorage = {
-        getItem: function(key) { return values.has(String(key)) ? values.get(String(key)) : null; },
-        setItem: function(key, value) { values.set(String(key), String(value)); },
-        removeItem: function(key) { values.delete(String(key)); },
-        clear: function() { values.clear(); },
-        key: function(index) { return Array.from(values.keys())[Number(index)] || null; },
-        get length() { return values.size; }
-      };
-      try {
-        Object.defineProperty(window, name, { configurable: true, writable: true, value: memoryStorage });
-        fallbackKinds.push(name);
-        return true;
-      } catch (defineError) {
-        console.warn('当前环境无法使用 ' + name + '，且无法安装兼容存储。', defineError);
-        return false;
-      }
-    }
-  }
-  installFallback('localStorage');
-  installFallback('sessionStorage');
-  if (fallbackKinds.length) {
-    window.__jiaxinMemoryStorageOnly = true;
-    document.addEventListener('DOMContentLoaded', function() {
-      var notice = document.createElement('div');
-      notice.id = 'storageFallbackNotice';
-      notice.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:40000;max-width:620px;margin:auto;padding:11px 14px;border:1px solid #f59e0b;border-radius:10px;background:#fffbeb;color:#92400e;font:13px/1.6 -apple-system,BlinkMacSystemFont,"Noto Sans SC",sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.18);';
-      notice.textContent = '当前预览环境限制浏览器本地存储，本次未上传的本机草稿在关闭页面后不会保留。发布到 GitHub Pages 后会恢复正常存储。';
-      document.body.appendChild(notice);
-      setTimeout(function() { if (notice.parentNode) notice.parentNode.removeChild(notice); }, 12000);
-    });
-  }
-})();
-</script>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -1966,6 +1920,7 @@
 </style>
 <style>
 /* Compact mobile workspace — keep desktop behavior unchanged. */
+.manual-product-search { display: none; }
 @media (max-width: 767px) {
   body { overflow-x: hidden; }
   header.glass .md\:hidden.py-3 { padding: 6px 0 !important; }
@@ -2048,6 +2003,9 @@
   #view-warehouse .form-group label { font-size: 12px !important; }
   #view-warehouse .btn { min-height: 38px; }
 
+  /* One searchable product field replaces four nested dropdowns on phones. */
+  #wh-manual .manual-product-search { display: block; }
+  #wh-manual .stock-filter { display: none !important; }
   #wh-manual > .card > div:first-of-type { padding: 12px !important; }
   #wh-manual #wh-manualQty { min-height: 42px; }
 
@@ -2110,87 +2068,10 @@
 }
 </style>
 
-
-<style>
-@media (max-width: 767px) {
-  /* The warehouse uses the same Token as finance; no duplicate button or extra header space. */
-  #view-warehouse .header { padding: 12px 12px 14px !important; }
-
-  #wechatReconcileModal .modal-content,
-  #bankReconcileModal .modal-content {
-    width: calc(100vw - 18px) !important;
-    max-width: calc(100vw - 18px) !important;
-    max-height: 94vh !important;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden !important;
-    border-radius: 14px !important;
-  }
-  #wechatReconcileModal .reconcile-header,
-  #bankReconcileModal .reconcile-header { padding: 11px 14px !important; flex: none; }
-  #wechatReconcileModal .reconcile-header h3,
-  #bankReconcileModal .reconcile-header h3 { font-size: 17px !important; line-height: 1.35 !important; }
-  #wechatReconcileModal .reconcile-header button,
-  #bankReconcileModal .reconcile-header button { width: 30px; height: 30px; font-size: 19px; }
-  #wechatReconcileModal .reconcile-body,
-  #bankReconcileModal .reconcile-body { padding: 11px !important; overflow-y: auto !important; -webkit-overflow-scrolling: touch; }
-  #wechatReconcileModal .reconcile-filters,
-  #bankReconcileModal .reconcile-filters {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 7px 8px !important;
-    align-items: end !important;
-    margin-bottom: 9px !important;
-  }
-  #wechatReconcileModal .reconcile-filters > div,
-  #bankReconcileModal .reconcile-filters > div { min-width: 0 !important; width: auto !important; }
-  #wechatReconcileModal .reconcile-filters > div:nth-child(5),
-  #bankReconcileModal .reconcile-filters > div:nth-child(5) { grid-column: 1 / 2; }
-  #wechatReconcileModal .reconcile-filters > button,
-  #bankReconcileModal .reconcile-filters > button { grid-column: 2 / 3; align-self: end; justify-self: stretch; padding: 8px 6px !important; }
-  #wechatReconcileModal .reconcile-filters label,
-  #bankReconcileModal .reconcile-filters label,
-  #bankReconcileModal .bank-actual-row label { margin-bottom: 3px !important; font-size: 11px !important; line-height: 1.25 !important; }
-  #wechatReconcileModal .reconcile-filters input,
-  #wechatReconcileModal .reconcile-filters select,
-  #bankReconcileModal .reconcile-filters input,
-  #bankReconcileModal .reconcile-filters select,
-  #bankReconcileModal .bank-actual-row input {
-    box-sizing: border-box;
-    width: 100% !important;
-    min-width: 0 !important;
-    height: 36px;
-    padding: 6px 7px !important;
-    border-radius: 7px !important;
-    font-size: 12px !important;
-  }
-  #wechatReconcileModal .reconcile-summary,
-  #bankReconcileModal .reconcile-summary { gap: 6px !important; margin-bottom: 9px !important; }
-  #wechatReconcileModal .reconcile-summary > div,
-  #bankReconcileModal .reconcile-summary > div { min-width: 0; padding: 6px 4px !important; border-radius: 7px !important; }
-  #wechatReconcileModal .reconcile-summary > div > div:first-child,
-  #bankReconcileModal .reconcile-summary > div > div:first-child { font-size: 10px !important; line-height: 1.25 !important; }
-  #wechatReconcileModal .reconcile-summary .text-xl,
-  #bankReconcileModal .reconcile-summary .text-xl { font-size: 14px !important; line-height: 1.35 !important; white-space: nowrap; }
-  #wechatReconcileModal .reconcile-summary .text-xs,
-  #bankReconcileModal .reconcile-summary .text-xs { font-size: 9px !important; }
-  #bankReconcileModal .reconcile-summary > div:last-child { grid-column: 1 / -1; }
-  #bankReconcileModal .bank-actual-row { display: grid !important; grid-template-columns: 1fr !important; gap: 6px !important; margin-bottom: 9px !important; }
-  #bankReconcileModal .bank-actual-row > div { width: 100%; }
-  #bankReconcileModal .bank-actual-row > p { padding: 0 !important; font-size: 10px !important; line-height: 1.5 !important; }
-  #wechatReconcileModal .reconcile-body > div:last-of-type,
-  #bankReconcileModal .reconcile-body > div:last-of-type { border-radius: 7px; }
-  #wechatReconcileModal th, #wechatReconcileModal td,
-  #bankReconcileModal th, #bankReconcileModal td { padding-top: 7px !important; padding-bottom: 7px !important; font-size: 11px !important; }
-  #wechatNote, #bankNote { font-size: 10px !important; line-height: 1.55 !important; }
-}
-</style>
-
-<style>@media (max-width: 767px) { .capital-other-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 7px !important; } }</style>
 </head>
 <body class="bg-gray-50 min-h-screen">
 <!-- 密码验证层 -->
-<div class="fixed inset-0 bg-gradient-to-br from-blue-600 to-purple-700 flex items-center justify-center z-50" id="passwordLayer" style="display: none;">
+<div class="fixed inset-0 bg-gradient-to-br from-blue-600 to-purple-700 flex items-center justify-center z-50" id="passwordLayer">
 <div class="bg-white rounded-2xl p-8 w-full max-w-md shadow-2xl">
 <div class="text-center mb-6">
 <div class="w-16 h-16 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -2424,10 +2305,6 @@
 <p class="text-3xl font-bold mt-1" id="capitalReceivable">¥0</p>
 <p class="text-xs text-amber-200 mt-2">待收客户货款</p>
 </div>
-</div>
-<div class="bg-white rounded-xl shadow-sm p-4 mb-6 flex items-center justify-between gap-3" style="border: 1px solid #bae6fd;">
-<div><p class="text-sm font-medium text-cyan-700">📦 货值合计（剩余货物价值）</p><p class="text-xs text-gray-400 mt-1">产品售价 × 当前正数库存，不计入流动资金或净资产</p></div>
-<p class="text-2xl font-bold text-cyan-700" id="capitalInventoryValueMain">¥0</p>
 </div>
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 <div class="bg-white rounded-xl shadow-sm p-6">
@@ -2701,6 +2578,7 @@
 <div id="wh-syncWarning" style="display: none; position: absolute; top: 50px; right: 16px; background: #fef3c7; border: 2px solid #f59e0b; padding: 12px; border-radius: 8px; font-size: 12px; color: #92400e; z-index: 100; max-width: 200px;">
           ⚠️ 离线模式：数据仅保存在本地，刷新页面会丢失！
         </div>
+<button type="button" onclick="openGitHubTokenSettings()" style="position: absolute; right: 16px; bottom: 16px; z-index: 3; display: inline-flex; align-items: center; gap: 5px; padding: 7px 11px; border: 1px solid rgba(255,255,255,0.65); border-radius: 8px; background: rgba(255,255,255,0.94); color: #1d4ed8; font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.12);">🔑 设置 Token</button>
 <div style="position: relative; z-index: 1;">
 <h1>🦐 佳信水产</h1>
 <p>佳信水产仓库系统 v6.0.7 · GitHub存储 · 微信缓存已优化</p>
@@ -2899,6 +2777,12 @@
 <!-- 产品选择区域 -->
 <div style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); padding: 20px; border-radius: 12px; margin-bottom: 20px; border: 2px solid #0ea5e9;">
 <div style="font-size: 16px; font-weight: 600; color: #0369a1; margin-bottom: 16px;">📦 选择产品添加到批次</div>
+<div class="manual-product-search" style="margin-bottom:14px;">
+<label for="wh-manualProductSearch" style="display:block;margin-bottom:6px;color:#0369a1;font-weight:700;">搜索产品</label>
+<input id="wh-manualProductSearch" list="wh-manualProductOptions" autocomplete="off" placeholder="输入品名、品牌或规格" oninput="wh.updateManualProductSearch(this)" style="width:100%;box-sizing:border-box;padding:12px;border:1.5px solid #38bdf8;border-radius:9px;background:white;font-size:15px;">
+<datalist id="wh-manualProductOptions"></datalist>
+<div id="wh-manualProductHint" style="margin-top:6px;font-size:12px;color:#64748b;line-height:1.5;">输入关键字后选择一款产品，无需逐级下拉。</div>
+</div>
 <div class="stock-filter" style="margin-bottom: 16px;">
 <div class="form-group">
 <label>品牌</label>
@@ -4326,12 +4210,12 @@
 <!-- 财务微信对账模态框 -->
 <div class="modal" id="wechatReconcileModal">
 <div class="modal-content" style="max-width: 980px;">
-<div class="p-6 border-b border-gray-200 flex justify-between items-center reconcile-header">
+<div class="p-6 border-b border-gray-200 flex justify-between items-center">
 <h3 class="text-xl font-bold text-green-700">💚 财务微信余额核对</h3>
 <button class="text-gray-400 hover:text-gray-600" onclick="closeModal('wechatReconcileModal')">✕</button>
 </div>
-<div class="p-6 reconcile-body">
-<div class="flex flex-wrap gap-3 items-end mb-4 reconcile-filters">
+<div class="p-6">
+<div class="flex flex-wrap gap-3 items-end mb-4">
 <div>
 <label class="block text-sm font-medium text-gray-600 mb-1">期初微信余额</label>
 <input class="px-3 py-2 border rounded-lg w-36" id="wechatOpening" oninput="renderWechatList()" step="0.01" type="number" value="0"/>
@@ -4359,7 +4243,7 @@
 </div>
 <button class="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-lg" onclick="resetWechatFilters()">重置</button>
 </div>
-<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4 reconcile-summary">
+<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
 <div class="bg-green-50 border border-green-200 rounded-lg p-3 text-center">
 <div class="text-xs text-green-600 font-medium">💚 收款合计</div>
 <div class="text-xl font-bold text-green-700" id="wechatIncomeTotal">¥0.00</div>
@@ -4404,12 +4288,12 @@
 <!-- 公司账户对账模态框 -->
 <div class="modal" id="bankReconcileModal">
 <div class="modal-content" style="max-width: 980px;">
-<div class="p-6 border-b border-gray-200 flex justify-between items-center reconcile-header">
+<div class="p-6 border-b border-gray-200 flex justify-between items-center">
 <h3 class="text-xl font-bold text-blue-700">🏦 公司账户余额核对</h3>
 <button class="text-gray-400 hover:text-gray-600" onclick="closeModal('bankReconcileModal')">✕</button>
 </div>
-<div class="p-6 reconcile-body">
-<div class="flex flex-wrap gap-3 items-end mb-4 reconcile-filters">
+<div class="p-6">
+<div class="flex flex-wrap gap-3 items-end mb-4">
 <div>
 <label class="block text-sm font-medium text-gray-600 mb-1">期初账户余额</label>
 <input class="px-3 py-2 border rounded-lg w-36" id="bankOpening" oninput="renderBankList()" step="0.01" type="number" value="0"/>
@@ -4438,7 +4322,7 @@
 </div>
 <button class="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-lg" onclick="resetBankFilters()">重置</button>
 </div>
-<div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4 reconcile-summary">
+<div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">
 <div class="bg-indigo-50 border border-indigo-200 rounded-lg p-3 text-center">
 <div class="text-xs text-indigo-600 font-medium">💰 股东出资</div>
 <div class="text-xl font-bold text-indigo-700" id="bankInvestTotal">¥0.00</div>
@@ -4465,7 +4349,7 @@
 <div class="text-xs mt-1 text-gray-400" id="bankBalanceDiff"></div>
 </div>
 </div>
-<div class="flex flex-wrap gap-3 items-end mb-4 bank-actual-row">
+<div class="flex flex-wrap gap-3 items-end mb-4">
 <div>
 <label class="block text-sm font-medium text-gray-600 mb-1">银行实际余额（对账用）</label>
 <input class="px-3 py-2 border rounded-lg w-52" id="bankActual" oninput="renderBankList()" placeholder="输入银行APP里的余额" step="0.01" type="number"/>
@@ -4505,22 +4389,43 @@
         // ==================== 配置 ====================
         
         // ==================== 编辑密码保护 ====================
-        const EDIT_PASSWORD = '0033';
+        const EDIT_PASSWORD = '03261';
         let isEditVerified = sessionStorage.getItem('finance_edit_verified') === 'true';
 
+        // 检查编辑权限
         function checkEditPermission() {
-            if (isEditVerified || sessionStorage.getItem('finance_edit_verified') === 'true') {
-                isEditVerified = true;
+            if (isEditVerified) {
                 return true;
             }
-            if (typeof openUnifiedEditPassword === 'function') {
-                openUnifiedEditPassword({ replay: captureFinanceEditReplay(window.event) });
+
+            const input = prompt('请输入编辑密码：');
+            if (input === EDIT_PASSWORD) {
+                isEditVerified = true;
+                sessionStorage.setItem('finance_edit_verified', 'true');
+                showToast('✅ 密码验证通过，当前会话可自由编辑');
+                return true;
+            } else {
+                showToast('❌ 密码错误，无法编辑', 'error');
+                return false;
             }
-            return false;
         }
 
+        // 导出/导入密码检查
         function checkExportImportPermission() {
-            return checkEditPermission();
+            if (isEditVerified) {
+                return true;
+            }
+
+            const input = prompt('请输入操作密码：');
+            if (input === EDIT_PASSWORD) {
+                isEditVerified = true;
+                sessionStorage.setItem('finance_edit_verified', 'true');
+                showToast('✅ 密码验证通过');
+                return true;
+            } else {
+                showToast('❌ 密码错误，无法操作', 'error');
+                return false;
+            }
         }
 
         const CONFIG = {
@@ -4529,7 +4434,7 @@
             GITHUB_PATH: 'data.json',
             GITHUB_TOKEN: '', // Token 不再硬编码，首次使用时会提示输入
             PASSWORD: 'jiaxin123',
-            DELETE_PASSWORD: '0033'
+            DELETE_PASSWORD: '0326'
         };
 
         // 获取 GitHub Token（优先从 localStorage 读取，避免暴露在公开仓库代码中）
@@ -5207,13 +5112,16 @@ function deepCleanData(dataObj) {
 
         // ==================== 初始化 ====================
         document.addEventListener('DOMContentLoaded', function() {
-            document.getElementById('passwordLayer').style.display = 'none';
-            document.getElementById('app').classList.remove('hidden');
-            initApp().catch(err => {
-                console.error('initApp 初始化失败:', err);
-                showToast('❌ 系统初始化失败: ' + err.message, 'error');
-                alert('系统初始化失败，请刷新页面重试。错误：' + err.message);
-            });
+            const savedPassword = localStorage.getItem('finance_password');
+            if (savedPassword === CONFIG.PASSWORD) {
+                document.getElementById('passwordLayer').style.display = 'none';
+                document.getElementById('app').classList.remove('hidden');
+                initApp().catch(err => {
+                    console.error('initApp 初始化失败:', err);
+                    showToast('❌ 系统初始化失败: ' + err.message, 'error');
+                    alert('系统初始化失败，请刷新页面重试。错误：' + err.message);
+                });
+            }
         });
 
         // 全局未处理 Promise 错误捕获
@@ -12518,7 +12426,7 @@ function resetExpenseFilters() {
                     <!-- 其他资金状况 -->
                     <div style="margin-top: 16px; padding-top: 16px; border-top: 1px dashed #bae6fd;">
                         <div style="font-size: 13px; color: #0369a1; font-weight: 600; margin-bottom: 8px;">📊 其他资金状况</div>
-                        <div class="capital-other-grid" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; font-size: 13px;">
+                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; font-size: 13px;">
                             <div style="background: white; padding: 8px; border-radius: 6px; text-align: center;">
                                 <div style="color: #6b7280;">客户欠款（应收）</div>
                                 <div style="color: #f59e0b; font-weight: 600;">¥${data.customerReceivable.toFixed(2)}</div>
@@ -12530,11 +12438,6 @@ function resetExpenseFilters() {
                             <div style="background: white; padding: 8px; border-radius: 6px; text-align: center;">
                                 <div style="color: #6b7280;">费用未付</div>
                                 <div style="color: #ef4444; font-weight: 600;">¥${data.expenseUnpaid.toFixed(2)}</div>
-                            </div>
-                            <div style="background: white; padding: 8px; border-radius: 6px; text-align: center;">
-                                <div style="color: #6b7280;">货值合计（剩余货物价值）</div>
-                                <div id="capitalInventoryValue" style="color: #0891b2; font-weight: 700;">¥${data.inventoryValue.toFixed(2)}</div>
-                                <div style="color: #94a3b8; font-size: 11px; margin-top: 2px;">售价×当前库存 · ${data.inventoryQuantity.toLocaleString()} 件</div>
                             </div>
                         </div>
                     </div>
@@ -12552,23 +12455,6 @@ function resetExpenseFilters() {
                 }
             }
             detailContainer.innerHTML = detailHtml;
-        }
-
-        // 当前剩余货物价值：仓库产品售价 × 当前正数库存。仅作资产信息展示，不计入现金或净资产。
-        function calculateInventoryValueSummary() {
-            let warehouseData = {};
-            try { warehouseData = JSON.parse(localStorage.getItem('warehouse_data_cache') || '{}'); }
-            catch (error) { warehouseData = {}; }
-            const products = Array.isArray(warehouseData.products) ? warehouseData.products : (data.products || []);
-            const stock = warehouseData.stock && typeof warehouseData.stock === 'object' ? warehouseData.stock : {};
-            return (products || []).reduce((summary, product) => {
-                const quantity = Math.max(0, Number(stock[product.id]) || 0);
-                const price = Number(product.price) || 0;
-                summary.quantity += quantity;
-                summary.value += quantity * price;
-                if (quantity > 0 && price > 0) summary.productCount += 1;
-                return summary;
-            }, { value: 0, quantity: 0, productCount: 0 });
         }
 
         // ==================== 资金概况 ====================
@@ -12673,7 +12559,6 @@ function resetExpenseFilters() {
             // 与客户管理、仪表盘统一：逐户欠款取正数后相加，预收不冲抵其他客户。
             const customerAccounts = calculateCustomerAccountSummary();
             const customerReceivable = customerAccounts.totals.receivable;
-            const inventorySummary = calculateInventoryValueSummary();
 
             // 流动资金 = 股东出资 + 客户收款 - 所有费用支出
             const liquidity = totalInvestment + totalIncome - totalSupplierPayment - totalExpensePayment;
@@ -12693,10 +12578,6 @@ function resetExpenseFilters() {
             document.getElementById('capitalLiabilitySupplier').textContent = '¥' + supplierDebt.toFixed(0);
             document.getElementById('capitalLiabilityExpense').textContent = '¥' + expenseUnpaid.toFixed(0);
             document.getElementById('capitalLiabilityTotal').textContent = '¥' + totalLiability.toFixed(0);
-            const inventoryValueEl = document.getElementById('capitalInventoryValue');
-            if (inventoryValueEl) inventoryValueEl.textContent = '¥' + inventorySummary.value.toFixed(0);
-            const inventoryValueMainEl = document.getElementById('capitalInventoryValueMain');
-            if (inventoryValueMainEl) inventoryValueMainEl.textContent = '¥' + inventorySummary.value.toFixed(0);
 
             // 显示计算明细（用于核对）
             renderCapitalCalculationDetail({
@@ -12713,9 +12594,6 @@ function resetExpenseFilters() {
                 supplierDebt,
                 expenseUnpaid,
                 customerReceivable,
-                inventoryValue: inventorySummary.value,
-                inventoryQuantity: inventorySummary.quantity,
-                inventoryProductCount: inventorySummary.productCount,
                 netWorth
             });
 
@@ -15724,7 +15602,7 @@ function updateStats() {
       if (warning) {
         if (status === 'error' || (status !== 'synced' && !getGitHubToken())) {
           warning.style.display = 'block';
-          warning.innerHTML = '⚠️ ' + (getGitHubToken() ? '云端连接失败，数据仅保存在本地' : '未配置 GitHub Token，请先在财务顶部设置');
+          warning.innerHTML = '⚠️ ' + (getGitHubToken() ? '云端连接失败，数据仅保存在本地' : '未配置 GitHub Token，请点击右上角配置');
           setTimeout(() => { warning.style.display = 'none'; }, 8000);
         } else {
           warning.style.display = 'none';
@@ -15798,13 +15676,12 @@ function updateStats() {
       }
     }
 
-    // 密码验证状态：与财务共用 0033 和同一会话验证结果。
-    const pagePassword = '0033';
-    const verifiedPages = new Set();
-    let editPermissionVerified = sessionStorage.getItem('finance_edit_verified') === 'true';
-    let pendingEditPermissionCallback = null;
+    // 密码验证状态
+    const pagePassword = '0326';
+    const verifiedPages = new Set(); // 已验证的页面
 
     function switchPage(page) {
+      // 页面切换不需要密码，自由浏览
       doSwitchPage(page);
     }
 
@@ -15818,36 +15695,102 @@ function updateStats() {
       if (page === 'wh-stock') { updateStats(); renderStockTable(); }
       else if (page === 'wh-flow') { renderFlow(); updateFlowCascadeOptions(); }
       else if (page === 'wh-manual') { initManualPage(); }
-      else if (page === 'wh-invoiced') { initInvoicedPage(); }
-      else if (page === 'wh-products') { initProductPage(); }
-      else if (page === 'wh-batch') { initProfitBatchPage(); }
-      else if (page === 'wh-carton') { initCartonModule(); }
+    else if (page === 'wh-invoiced') { initInvoicedPage(); }
+    else if (page === 'wh-products') { initProductPage(); }
+    else if (page === 'wh-batch') { initProfitBatchPage(); }
+    else if (page === 'wh-carton') { initCartonModule(); }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+    // 显示密码验证弹窗
+    let pendingEditPermissionCallback = null;
+
     function showPasswordModal(targetPage) {
       pendingEditPermissionCallback = typeof targetPage === 'function' ? targetPage : null;
-      window.openUnifiedEditPassword({
-        onSuccess: function() {
-          editPermissionVerified = true;
-          const action = pendingEditPermissionCallback;
-          pendingEditPermissionCallback = null;
-          if (typeof action === 'function') action();
-        }
-      });
+      const modal = document.createElement('div');
+      modal.id = 'wh-passwordModal';
+      modal.style.cssText = `
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0,0,0,0.6);
+        backdrop-filter: blur(4px);
+        z-index: 10000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      `;
+
+      modal.innerHTML = `
+        <div style="background: white; border-radius: 16px; padding: 32px; width: 100%; max-width: 360px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); animation: wh-fadeIn 0.3s ease-out;">
+          <div style="text-align: center; margin-bottom: 24px;">
+            <div style="font-size: 48px; margin-bottom: 8px;">🔐</div>
+            <div style="font-size: 20px; font-weight: 700; color: #0f172a; margin-bottom: 4px;">需要验证</div>
+            <div style="font-size: 14px; color: #64748b;">请输入操作密码</div>
+          </div>
+
+          <div style="margin-bottom: 20px;">
+            <input type="password" id="wh-passwordInput" placeholder="请输入密码" maxlength="10" style="width: 100%; padding: 14px; font-size: 18px; text-align: center; letter-spacing: 8px; border: 2px solid #e2e8f0; border-radius: 12px; outline: none; transition: all 0.2s;">
+            <div id="wh-passwordError" style="color: #dc2626; font-size: 13px; margin-top: 8px; text-align: center; display: none;">密码错误，请重试</div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <button onclick="wh.closePasswordModal()" style="padding: 14px; border: 1.5px solid #e2e8f0; background: white; border-radius: 10px; font-weight: 600; color: #64748b; cursor: pointer; font-size: 15px;">取消</button>
+            <button onclick="wh.verifyPassword()" style="padding: 14px; border: none; background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%); border-radius: 10px; font-weight: 600; color: white; cursor: pointer; font-size: 15px; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);">确认</button>
+          </div>
+        </div>
+      `;
+
+      modal.classList.add('warehouse-ui');
+      document.body.appendChild(modal);
+
+      // 聚焦输入框
+      setTimeout(() => {
+        document.getElementById('wh-passwordInput').focus();
+        document.getElementById('wh-passwordInput').addEventListener('keypress', function(e) {
+          if (e.key === 'Enter') verifyPassword(targetPage);
+        });
+      }, 100);
     }
 
+    // 关闭密码弹窗
     function closePasswordModal() {
-      if (typeof window.closeUnifiedEditPassword === 'function') window.closeUnifiedEditPassword();
+      const modal = document.getElementById('wh-passwordModal');
+      if (modal) modal.remove();
     }
 
-    function verifyPassword() {
-      if (typeof window.confirmUnifiedEditPassword === 'function') window.confirmUnifiedEditPassword();
-    }
+    // 验证密码（通用权限检查）
+    let editPermissionVerified = false;
 
-    function checkEditPermission(callback) {
-      if (editPermissionVerified || sessionStorage.getItem('finance_edit_verified') === 'true') {
+    function verifyPassword(callback) {
+      const action = typeof callback === 'function' ? callback : pendingEditPermissionCallback;
+      pendingEditPermissionCallback = null;
+      const input = document.getElementById('wh-passwordInput');
+      const error = document.getElementById('wh-passwordError');
+
+      if (input.value === pagePassword) {
+        // 密码正确
         editPermissionVerified = true;
+        closePasswordModal();
+        if (typeof action === 'function') {
+          action();
+        }
+        showToast('✅ 验证通过');
+      } else {
+        // 密码错误
+        error.style.display = 'block';
+        input.style.borderColor = '#dc2626';
+        input.value = '';
+        input.focus();
+      }
+    }
+
+    // 通用编辑权限检查
+    function checkEditPermission(callback) {
+      if (editPermissionVerified) {
         callback();
         return;
       }
@@ -19715,6 +19658,39 @@ function showLoading(text) {
       brandSelect.innerHTML = '<option value="">请选择品牌</option>' + 
         brands.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
       updateManualCascade('brand');
+      updateManualProductOptions();
+    }
+
+    function manualProductSearchValue(product) {
+      return [product.brand, product.name, product.sku, product.net + 'kg'].join(' | ');
+    }
+
+    function updateManualProductOptions() {
+      const list = document.getElementById('wh-manualProductOptions');
+      if (!list) return;
+      list.innerHTML = products.map(p => {
+        const label = '库存 ' + (stock[p.id] || 0) + ' 件 · ¥' + (p.price || 0);
+        return '<option value="' + escapeHtml(manualProductSearchValue(p)) + '">' + escapeHtml(label) + '</option>';
+      }).join('');
+      const input = document.getElementById('wh-manualProductSearch');
+      if (input && manualSelectedProduct) input.value = manualProductSearchValue(manualSelectedProduct);
+    }
+
+    function updateManualProductSearch(input) {
+      const value = input.value.trim();
+      const product = products.find(p => manualProductSearchValue(p) === value);
+      const hint = document.getElementById('wh-manualProductHint');
+      manualSelectedProduct = product || null;
+      if (product) {
+        input.dataset.productId = product.id;
+        hint.textContent = '已选：' + product.brand + ' · ' + product.name + ' · ' + product.sku + ' · 当前库存 ' + (stock[product.id] || 0) + ' 件';
+        hint.style.color = '#059669';
+      } else {
+        delete input.dataset.productId;
+        hint.textContent = value ? '请从自动匹配的产品列表中选择一款产品。' : '输入关键字后选择一款产品，无需逐级下拉。';
+        hint.style.color = '#64748b';
+      }
+      updateManualCurrentStock();
     }
 
     function updateManualCascade(changedField) {
@@ -25334,6 +25310,7 @@ function showImportFromBatchModal() {
       updateUI: (typeof updateUI === "function" ? updateUI : undefined),
       verifyPassword: (typeof verifyPassword === "function" ? verifyPassword : undefined),
   };
+  api.updateManualProductSearch = updateManualProductSearch;
   window.wh = api;
 
   window.reconnectWarehouseAfterToken = async function() {
@@ -25370,6 +25347,7 @@ function showImportFromBatchModal() {
     const existing = document.getElementById('githubTokenSettingsModal');
     if (existing) {
       existing.style.display = 'flex';
+      setTimeout(() => document.getElementById('githubTokenInput')?.focus(), 50);
       return;
     }
     const modal = document.createElement('div');
@@ -25385,15 +25363,14 @@ function showImportFromBatchModal() {
           <button type="button" onclick="closeGitHubTokenSettings()" aria-label="关闭" style="border:0;background:#f1f5f9;color:#475569;width:32px;height:32px;border-radius:50%;font-size:22px;cursor:pointer;flex:none;">×</button>
         </div>
         <label for="githubTokenInput" style="display:block;margin-top:20px;margin-bottom:7px;font-size:14px;font-weight:700;">GitHub Personal Access Token</label>
-        <input id="githubTokenInput" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="粘贴 ghp_ 或 github_pat_ 开头的 Token" style="width:100%;box-sizing:border-box;padding:13px 14px;border:2px solid #cbd5e1;border-radius:10px;font-size:15px;outline:none;">
+        <input id="githubTokenInput" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴 ghp_ 或 github_pat_ 开头的 Token" style="width:100%;box-sizing:border-box;padding:13px 14px;border:2px solid #cbd5e1;border-radius:10px;font-size:15px;outline:none;">
         <div id="githubTokenError" style="display:none;margin-top:8px;color:#dc2626;font-size:13px;line-height:1.6;"></div>
         <div style="margin-top:12px;padding:12px 14px;border-radius:10px;background:#f0f9ff;color:#475569;font-size:13px;line-height:1.8;">
           没有 Token？<a href="https://github.com/settings/tokens" target="_blank" rel="noopener noreferrer" style="color:#2563eb;font-weight:700;">点这里打开 GitHub 生成页面</a><br>
-          Classic Token 请勾选 <strong>repo</strong> 权限；Fine-grained Token 请给目标仓库 <strong>Contents 读写</strong> 权限。<br>
-          <strong>不设置 Token 也能使用</strong>，但只能保存在当前浏览器，不能多设备同步；请定期导出 JSON 备份。
+          Classic Token 请勾选 <strong>repo</strong> 权限；Fine-grained Token 请给目标仓库 <strong>Contents 读写</strong> 权限。
         </div>
         <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px;">
-          <button type="button" onclick="closeGitHubTokenSettings()" style="padding:11px 18px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#475569;font-weight:600;cursor:pointer;">暂不设置，本机使用</button>
+          <button type="button" onclick="closeGitHubTokenSettings()" style="padding:11px 18px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#475569;font-weight:600;cursor:pointer;">稍后设置</button>
           <button type="button" id="saveGitHubTokenBtn" onclick="saveGitHubTokenSettings()" style="padding:11px 20px;border:0;border-radius:9px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer;">保存并连接</button>
         </div>
       </div>`;
@@ -25406,6 +25383,7 @@ function showImportFromBatchModal() {
     modal.addEventListener('click', event => {
       if (event.target === modal) window.closeGitHubTokenSettings();
     });
+    setTimeout(() => input.focus(), 50);
   };
 
   window.closeGitHubTokenSettings = function() {
@@ -25445,92 +25423,6 @@ function showImportFromBatchModal() {
     } else {
       showToast('✅ Token 已保存，财务和仓库已重新连接云端');
     }
-  };
-})();
-</script>
-
-
-<script>
-(function() {
-  let pendingUnifiedEditAction = null;
-
-  window.captureFinanceEditReplay = function(event) {
-    let target = event && event.target ? event.target : document.activeElement;
-    if (target && target.closest) target = target.closest('button, [onclick], [onchange]');
-    const eventType = event && event.type ? event.type : 'click';
-    return function() {
-      if (!target || !target.isConnected) {
-        showToast('✅ 验证通过，请再次点击刚才的操作');
-        return;
-      }
-      if (eventType === 'change') target.dispatchEvent(new Event('change', { bubbles: true }));
-      else if (eventType === 'input') target.dispatchEvent(new Event('input', { bubbles: true }));
-      else if (typeof target.click === 'function') target.click();
-    };
-  };
-
-  window.openUnifiedEditPassword = function(options) {
-    options = options || {};
-    pendingUnifiedEditAction = typeof options.onSuccess === 'function' ? options.onSuccess :
-      (typeof options.replay === 'function' ? options.replay : null);
-    let modal = document.getElementById('unifiedEditPasswordModal');
-    if (!modal) {
-      modal = document.createElement('div');
-      modal.id = 'unifiedEditPasswordModal';
-      modal.style.cssText = 'position:fixed;inset:0;z-index:35000;background:rgba(15,23,42,.58);display:flex;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(3px);';
-      modal.innerHTML = `
-        <div role="dialog" aria-modal="true" aria-labelledby="unifiedEditPasswordTitle" style="width:100%;max-width:390px;background:#fff;border-radius:16px;padding:22px;box-shadow:0 22px 60px rgba(0,0,0,.24);color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,'Noto Sans SC','Microsoft YaHei',sans-serif;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
-            <div id="unifiedEditPasswordTitle" style="font-size:20px;font-weight:800;">编辑验证</div>
-            <button type="button" onclick="closeUnifiedEditPassword()" aria-label="关闭" style="width:30px;height:30px;border:0;border-radius:50%;background:#f1f5f9;color:#64748b;font-size:20px;cursor:pointer;">×</button>
-          </div>
-          <div style="margin-top:6px;font-size:13px;color:#64748b;line-height:1.6;">财务和仓库通用。本次打开只需验证一次。</div>
-          <label for="unifiedEditPasswordInput" style="display:block;margin-top:16px;margin-bottom:6px;font-size:13px;font-weight:700;">编辑密码</label>
-          <input id="unifiedEditPasswordInput" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" maxlength="10" placeholder="请输入编辑密码" style="width:100%;box-sizing:border-box;padding:12px;border:2px solid #cbd5e1;border-radius:9px;font-size:18px;letter-spacing:2px;outline:none;">
-          <div id="unifiedEditPasswordError" style="display:none;margin-top:7px;color:#dc2626;font-size:13px;">密码不正确，请重新输入。</div>
-          <div style="display:flex;justify-content:flex-end;gap:9px;margin-top:18px;">
-            <button type="button" onclick="closeUnifiedEditPassword()" style="padding:10px 18px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#475569;font-weight:600;cursor:pointer;">取消</button>
-            <button type="button" onclick="confirmUnifiedEditPassword()" style="padding:10px 22px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer;">确认</button>
-          </div>
-        </div>`;
-      document.body.appendChild(modal);
-      document.getElementById('unifiedEditPasswordInput').addEventListener('keydown', function(event) {
-        if (event.key === 'Enter') window.confirmUnifiedEditPassword();
-      });
-      modal.addEventListener('click', function(event) {
-        if (event.target === modal) window.closeUnifiedEditPassword();
-      });
-    }
-    const input = document.getElementById('unifiedEditPasswordInput');
-    input.value = '';
-    document.getElementById('unifiedEditPasswordError').style.display = 'none';
-    modal.style.display = 'flex';
-    // Intentionally no input.focus(): keep the mobile keyboard closed until tapped.
-  };
-
-  window.closeUnifiedEditPassword = function() {
-    pendingUnifiedEditAction = null;
-    const modal = document.getElementById('unifiedEditPasswordModal');
-    if (modal) modal.style.display = 'none';
-  };
-
-  window.confirmUnifiedEditPassword = function() {
-    const input = document.getElementById('unifiedEditPasswordInput');
-    const error = document.getElementById('unifiedEditPasswordError');
-    if (!input) return;
-    if (input.value.trim() !== '0033') {
-      error.style.display = 'block';
-      return;
-    }
-    error.style.display = 'none';
-    isEditVerified = true;
-    sessionStorage.setItem('finance_edit_verified', 'true');
-    const action = pendingUnifiedEditAction;
-    pendingUnifiedEditAction = null;
-    const modal = document.getElementById('unifiedEditPasswordModal');
-    if (modal) modal.style.display = 'none';
-    showToast('✅ 验证通过，财务和仓库均可编辑');
-    if (action) setTimeout(action, 0);
   };
 })();
 </script>
