@@ -4,6 +4,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta name="format-detection" content="telephone=no"/>
 <title>佳信水产财务系统 v6.1.1 · 仓库同页版</title>
 <script>
 /* Some file/preview sandboxes deny Web Storage. Fall back to page-memory storage. */
@@ -220,6 +221,15 @@
         .sales-list-info-left { display: flex; flex-direction: column; flex: 1; }
         .sales-list-info-right { display: flex; flex-direction: column; flex: 1; padding-left: 50px; text-align: left; }
         .sales-list-info-label { display: inline-block; min-width: 80px; }
+        .sales-list-info-section a,
+        .sales-list-info-section .sales-list-phone-value {
+            color: inherit !important;
+            text-decoration: none !important;
+            text-decoration-line: none !important;
+            border: 0 !important;
+            border-bottom: 0 !important;
+            background: none !important;
+        }
         .sales-list-main-table { width: calc(100% - 60px); margin: 0 30px; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
         .sales-list-main-table th { background: #a8ddd8; border: 1.5px solid #333; padding: 8px 4px; text-align: center; font-weight: normal; }
         .sales-list-main-table td { border: 1.5px solid #333; padding: 6px 4px; text-align: center; height: 28px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -7390,12 +7400,12 @@ function deepCleanData(dataObj) {
                     <div class="sales-list-info-section">
                         <div class="sales-list-info-left">
                             <div><span class="sales-list-info-label">客户名称:</span>${order.customerName}</div>
-                            <div><span class="sales-list-info-label">电话号码:</span>${order.customerPhone || ''}</div>
+                            <div><span class="sales-list-info-label">电话号码:</span><span class="sales-list-phone-value">${order.customerPhone || ''}</span></div>
                             <div><span class="sales-list-info-label">收货地址:</span>${order.customerAddress || ''}</div>
                         </div>
                         <div class="sales-list-info-right">
                             <div><span class="sales-list-info-label">经办人:</span>郑佳宝</div>
-                            <div><span class="sales-list-info-label">电话号码:</span>18077761212</div>
+                            <div><span class="sales-list-info-label">电话号码:</span><span class="sales-list-phone-value">18077761212</span></div>
                             <div><span class="sales-list-info-label">发货日期:</span>${order.date}</div>
                         </div>
                     </div>
