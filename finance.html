@@ -4,7 +4,53 @@
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>佳信水产财务系统 v6.1 · 仓库同页版</title>
+<title>佳信水产财务系统 v6.1.1 · 仓库同页版</title>
+<script>
+/* Some file/preview sandboxes deny Web Storage. Fall back to page-memory storage. */
+(function() {
+  var fallbackKinds = [];
+  function installFallback(name) {
+    try {
+      var nativeStorage = window[name];
+      var probe = '__jiaxin_storage_probe__';
+      nativeStorage.setItem(probe, '1');
+      nativeStorage.removeItem(probe);
+      return false;
+    } catch (error) {
+      var values = new Map();
+      var memoryStorage = {
+        getItem: function(key) { return values.has(String(key)) ? values.get(String(key)) : null; },
+        setItem: function(key, value) { values.set(String(key), String(value)); },
+        removeItem: function(key) { values.delete(String(key)); },
+        clear: function() { values.clear(); },
+        key: function(index) { return Array.from(values.keys())[Number(index)] || null; },
+        get length() { return values.size; }
+      };
+      try {
+        Object.defineProperty(window, name, { configurable: true, writable: true, value: memoryStorage });
+        fallbackKinds.push(name);
+        return true;
+      } catch (defineError) {
+        console.warn('当前环境无法使用 ' + name + '，且无法安装兼容存储。', defineError);
+        return false;
+      }
+    }
+  }
+  installFallback('localStorage');
+  installFallback('sessionStorage');
+  if (fallbackKinds.length) {
+    window.__jiaxinMemoryStorageOnly = true;
+    document.addEventListener('DOMContentLoaded', function() {
+      var notice = document.createElement('div');
+      notice.id = 'storageFallbackNotice';
+      notice.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:40000;max-width:620px;margin:auto;padding:11px 14px;border:1px solid #f59e0b;border-radius:10px;background:#fffbeb;color:#92400e;font:13px/1.6 -apple-system,BlinkMacSystemFont,"Noto Sans SC",sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.18);';
+      notice.textContent = '当前预览环境限制浏览器本地存储，本次未上传的本机草稿在关闭页面后不会保留。发布到 GitHub Pages 后会恢复正常存储。';
+      document.body.appendChild(notice);
+      setTimeout(function() { if (notice.parentNode) notice.parentNode.removeChild(notice); }, 12000);
+    });
+  }
+})();
+</script>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -212,8 +258,24 @@
             -webkit-overflow-scrolling: touch;
             text-align: center;
         }
-        .btn-download { background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; border: none; padding: 12px 24px; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; }
-        .btn-close-modal { background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%); color: #475569; border: none; padding: 12px 24px; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; }
+        .btn-download { background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; border: none; padding: 12px 24px; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; min-height: 44px; touch-action: manipulation; -webkit-tap-highlight-color: rgba(16, 185, 129, 0.2); }
+        .btn-download:disabled { opacity: 0.65; cursor: wait; }
+        .btn-close-modal { background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%); color: #475569; border: none; padding: 12px 24px; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; min-height: 44px; touch-action: manipulation; }
+        #salesReceiptModal .preview-modal-header { flex-shrink: 0; gap: 12px; }
+        #salesReceiptModal .preview-modal-header > div { display: flex; align-items: center; gap: 10px; }
+        #salesReceiptModal .preview-modal-header .btn-close-modal { margin-left: 0 !important; }
+        #salesImageSaveModal { z-index: 4000; padding: 16px; }
+        #salesImageSaveModal .modal-content { max-width: 760px; max-height: 92vh; max-height: 92dvh; display: flex; flex-direction: column; overflow: hidden; }
+        .image-save-header { padding: 16px 20px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-shrink: 0; }
+        .image-save-body { padding: 16px 20px; overflow: auto; -webkit-overflow-scrolling: touch; text-align: center; }
+        .image-save-preview { display: block; width: auto; max-width: 100%; max-height: 58vh; max-height: 58dvh; margin: 12px auto 0; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; -webkit-touch-callout: default !important; -webkit-user-select: auto !important; user-select: auto !important; }
+        .image-save-actions { display: flex; gap: 10px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid #e2e8f0; flex-shrink: 0; }
+        .image-save-actions button { flex: 1; min-height: 46px; }
+        @media (max-width: 640px) {
+            #salesImageSaveModal { padding: 0; }
+            #salesImageSaveModal .modal-content { width: 100%; max-width: 100%; max-height: 100vh; max-height: 100dvh; height: 100vh; height: 100dvh; border-radius: 0; }
+            .image-save-header { padding-top: calc(12px + env(safe-area-inset-top)); }
+        }
         .loading-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.8); z-index: 3000; justify-content: center; align-items: center; flex-direction: column; }
         .loading-overlay.show { display: flex; }
         .loading-spinner { width: 48px; height: 48px; border: 4px solid rgba(255,255,255,0.3); border-top-color: #3b82f6; border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 16px; }
@@ -381,16 +443,46 @@
                 padding-left: 8px !important;
                 padding-right: 8px !important;
             }
-            /* 销售清单预览手机端 - 保持原宽度1100px，支持左右拖拽 */
-            #salesReceiptModal .preview-modal-body {
-                overflow-x: auto !important;
-                -webkit-overflow-scrolling: touch !important;
-                text-align: left !important;
-                padding: 10px !important;
-            }
+            /* 销售清单预览手机端 - 保持清单原宽度，按钮固定可见 */
             #salesReceiptModal .preview-modal-content {
                 max-width: 100vw !important;
                 width: 100% !important;
+                height: 100vh;
+                height: 100dvh;
+                max-height: 100vh;
+                max-height: 100dvh;
+                border-radius: 0;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+            #salesReceiptModal .preview-modal-header {
+                flex-wrap: wrap;
+                padding: calc(10px + env(safe-area-inset-top)) 12px 10px !important;
+                gap: 8px;
+            }
+            #salesReceiptModal .preview-modal-header h3 {
+                width: 100%;
+                font-size: 17px;
+            }
+            #salesReceiptModal .preview-modal-header > div {
+                width: 100%;
+                gap: 8px;
+            }
+            #salesReceiptModal .preview-modal-header button {
+                flex: 1;
+                min-height: 46px;
+                margin-left: 0 !important;
+                padding: 10px 12px;
+            }
+            #salesReceiptModal .preview-modal-body {
+                flex: 1;
+                min-height: 0;
+                max-height: none !important;
+                overflow-x: auto !important;
+                -webkit-overflow-scrolling: touch !important;
+                text-align: left !important;
+                padding: 10px 10px calc(10px + env(safe-area-inset-bottom)) !important;
             }
         }
 
@@ -435,6 +527,7 @@
             display: flex;
             align-items: center;
             gap: 10px;
+            pointer-events: none;
         }
         .toast.show {
             opacity: 1;
@@ -1920,7 +2013,6 @@
 </style>
 <style>
 /* Compact mobile workspace — keep desktop behavior unchanged. */
-.manual-product-search { display: none; }
 @media (max-width: 767px) {
   body { overflow-x: hidden; }
   header.glass .md\:hidden.py-3 { padding: 6px 0 !important; }
@@ -2003,9 +2095,6 @@
   #view-warehouse .form-group label { font-size: 12px !important; }
   #view-warehouse .btn { min-height: 38px; }
 
-  /* One searchable product field replaces four nested dropdowns on phones. */
-  #wh-manual .manual-product-search { display: block; }
-  #wh-manual .stock-filter { display: none !important; }
   #wh-manual > .card > div:first-of-type { padding: 12px !important; }
   #wh-manual #wh-manualQty { min-height: 42px; }
 
@@ -2068,10 +2157,87 @@
 }
 </style>
 
+
+<style>
+@media (max-width: 767px) {
+  /* The warehouse uses the same Token as finance; no duplicate button or extra header space. */
+  #view-warehouse .header { padding: 12px 12px 14px !important; }
+
+  #wechatReconcileModal .modal-content,
+  #bankReconcileModal .modal-content {
+    width: calc(100vw - 18px) !important;
+    max-width: calc(100vw - 18px) !important;
+    max-height: 94vh !important;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden !important;
+    border-radius: 14px !important;
+  }
+  #wechatReconcileModal .reconcile-header,
+  #bankReconcileModal .reconcile-header { padding: 11px 14px !important; flex: none; }
+  #wechatReconcileModal .reconcile-header h3,
+  #bankReconcileModal .reconcile-header h3 { font-size: 17px !important; line-height: 1.35 !important; }
+  #wechatReconcileModal .reconcile-header button,
+  #bankReconcileModal .reconcile-header button { width: 30px; height: 30px; font-size: 19px; }
+  #wechatReconcileModal .reconcile-body,
+  #bankReconcileModal .reconcile-body { padding: 11px !important; overflow-y: auto !important; -webkit-overflow-scrolling: touch; }
+  #wechatReconcileModal .reconcile-filters,
+  #bankReconcileModal .reconcile-filters {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 7px 8px !important;
+    align-items: end !important;
+    margin-bottom: 9px !important;
+  }
+  #wechatReconcileModal .reconcile-filters > div,
+  #bankReconcileModal .reconcile-filters > div { min-width: 0 !important; width: auto !important; }
+  #wechatReconcileModal .reconcile-filters > div:nth-child(5),
+  #bankReconcileModal .reconcile-filters > div:nth-child(5) { grid-column: 1 / 2; }
+  #wechatReconcileModal .reconcile-filters > button,
+  #bankReconcileModal .reconcile-filters > button { grid-column: 2 / 3; align-self: end; justify-self: stretch; padding: 8px 6px !important; }
+  #wechatReconcileModal .reconcile-filters label,
+  #bankReconcileModal .reconcile-filters label,
+  #bankReconcileModal .bank-actual-row label { margin-bottom: 3px !important; font-size: 11px !important; line-height: 1.25 !important; }
+  #wechatReconcileModal .reconcile-filters input,
+  #wechatReconcileModal .reconcile-filters select,
+  #bankReconcileModal .reconcile-filters input,
+  #bankReconcileModal .reconcile-filters select,
+  #bankReconcileModal .bank-actual-row input {
+    box-sizing: border-box;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 36px;
+    padding: 6px 7px !important;
+    border-radius: 7px !important;
+    font-size: 12px !important;
+  }
+  #wechatReconcileModal .reconcile-summary,
+  #bankReconcileModal .reconcile-summary { gap: 6px !important; margin-bottom: 9px !important; }
+  #wechatReconcileModal .reconcile-summary > div,
+  #bankReconcileModal .reconcile-summary > div { min-width: 0; padding: 6px 4px !important; border-radius: 7px !important; }
+  #wechatReconcileModal .reconcile-summary > div > div:first-child,
+  #bankReconcileModal .reconcile-summary > div > div:first-child { font-size: 10px !important; line-height: 1.25 !important; }
+  #wechatReconcileModal .reconcile-summary .text-xl,
+  #bankReconcileModal .reconcile-summary .text-xl { font-size: 14px !important; line-height: 1.35 !important; white-space: nowrap; }
+  #wechatReconcileModal .reconcile-summary .text-xs,
+  #bankReconcileModal .reconcile-summary .text-xs { font-size: 9px !important; }
+  #bankReconcileModal .reconcile-summary > div:last-child { grid-column: 1 / -1; }
+  #bankReconcileModal .bank-actual-row { display: grid !important; grid-template-columns: 1fr !important; gap: 6px !important; margin-bottom: 9px !important; }
+  #bankReconcileModal .bank-actual-row > div { width: 100%; }
+  #bankReconcileModal .bank-actual-row > p { padding: 0 !important; font-size: 10px !important; line-height: 1.5 !important; }
+  #wechatReconcileModal .reconcile-body > div:last-of-type,
+  #bankReconcileModal .reconcile-body > div:last-of-type { border-radius: 7px; }
+  #wechatReconcileModal th, #wechatReconcileModal td,
+  #bankReconcileModal th, #bankReconcileModal td { padding-top: 7px !important; padding-bottom: 7px !important; font-size: 11px !important; }
+  #wechatNote, #bankNote { font-size: 10px !important; line-height: 1.55 !important; }
+}
+</style>
+
+<style>@media (max-width: 767px) { .capital-other-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 7px !important; } }</style>
 </head>
 <body class="bg-gray-50 min-h-screen">
 <!-- 密码验证层 -->
-<div class="fixed inset-0 bg-gradient-to-br from-blue-600 to-purple-700 flex items-center justify-center z-50" id="passwordLayer">
+<div class="fixed inset-0 bg-gradient-to-br from-blue-600 to-purple-700 flex items-center justify-center z-50" id="passwordLayer" style="display: none;">
 <div class="bg-white rounded-2xl p-8 w-full max-w-md shadow-2xl">
 <div class="text-center mb-6">
 <div class="w-16 h-16 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -2096,7 +2262,7 @@
 </div>
 <div>
 <h1 class="text-xl font-bold text-gray-800">佳信水产财务系统</h1>
-<p class="text-xs text-gray-500">v6.1 | 仓库同页一体版</p>
+<p class="text-xs text-gray-500">v6.1.1 | 仓库同页一体版</p>
 </div>
 </div>
 <div class="flex items-center space-x-3">
@@ -2139,7 +2305,7 @@
 </div>
 <div>
 <h1 class="text-lg font-bold text-gray-800">佳信财务</h1>
-<p class="text-xs text-gray-500">v6.1 | 仓库同页一体版</p>
+<p class="text-xs text-gray-500">v6.1.1 | 仓库同页一体版</p>
 </div>
 </div>
 <div class="sync-status" id="syncStatusMobile" onclick="forceRefreshFromCloud()" style="cursor: pointer;">
@@ -2223,7 +2389,7 @@
 </div>
 <!-- 资金概况 -->
 <div class="view-section hidden" id="view-dashboard">
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
 <div class="bg-white rounded-xl p-6 shadow-sm">
 <div class="flex items-center justify-between">
 <div>
@@ -2268,6 +2434,18 @@
 </div>
 </div>
 </div>
+<div class="bg-white rounded-xl p-6 shadow-sm">
+<div class="flex items-center justify-between">
+<div>
+<p class="text-sm text-gray-500">剩余货值</p>
+<p class="text-2xl font-bold text-cyan-600" id="dashboardInventoryValue">¥0</p>
+<p class="text-xs text-gray-400 mt-1" id="dashboardInventoryQuantity">当前库存 0 件</p>
+</div>
+<div class="w-12 h-12 bg-cyan-100 rounded-full flex items-center justify-center">
+<span style="font-size:22px;">📦</span>
+</div>
+</div>
+</div>
 </div>
 </div>
 <!-- 采购管理 -->
@@ -2305,6 +2483,10 @@
 <p class="text-3xl font-bold mt-1" id="capitalReceivable">¥0</p>
 <p class="text-xs text-amber-200 mt-2">待收客户货款</p>
 </div>
+</div>
+<div class="bg-white rounded-xl shadow-sm p-4 mb-6 flex items-center justify-between gap-3" style="border: 1px solid #bae6fd;">
+<div><p class="text-sm font-medium text-cyan-700">📦 货值合计（剩余货物价值）</p><p class="text-xs text-gray-400 mt-1">产品售价 × 当前正数库存，不计入流动资金或净资产</p></div>
+<p class="text-2xl font-bold text-cyan-700" id="capitalInventoryValueMain">¥0</p>
 </div>
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 <div class="bg-white rounded-xl shadow-sm p-6">
@@ -2578,7 +2760,6 @@
 <div id="wh-syncWarning" style="display: none; position: absolute; top: 50px; right: 16px; background: #fef3c7; border: 2px solid #f59e0b; padding: 12px; border-radius: 8px; font-size: 12px; color: #92400e; z-index: 100; max-width: 200px;">
           ⚠️ 离线模式：数据仅保存在本地，刷新页面会丢失！
         </div>
-<button type="button" onclick="openGitHubTokenSettings()" style="position: absolute; right: 16px; bottom: 16px; z-index: 3; display: inline-flex; align-items: center; gap: 5px; padding: 7px 11px; border: 1px solid rgba(255,255,255,0.65); border-radius: 8px; background: rgba(255,255,255,0.94); color: #1d4ed8; font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.12);">🔑 设置 Token</button>
 <div style="position: relative; z-index: 1;">
 <h1>🦐 佳信水产</h1>
 <p>佳信水产仓库系统 v6.0.7 · GitHub存储 · 微信缓存已优化</p>
@@ -2777,12 +2958,6 @@
 <!-- 产品选择区域 -->
 <div style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); padding: 20px; border-radius: 12px; margin-bottom: 20px; border: 2px solid #0ea5e9;">
 <div style="font-size: 16px; font-weight: 600; color: #0369a1; margin-bottom: 16px;">📦 选择产品添加到批次</div>
-<div class="manual-product-search" style="margin-bottom:14px;">
-<label for="wh-manualProductSearch" style="display:block;margin-bottom:6px;color:#0369a1;font-weight:700;">搜索产品</label>
-<input id="wh-manualProductSearch" list="wh-manualProductOptions" autocomplete="off" placeholder="输入品名、品牌或规格" oninput="wh.updateManualProductSearch(this)" style="width:100%;box-sizing:border-box;padding:12px;border:1.5px solid #38bdf8;border-radius:9px;background:white;font-size:15px;">
-<datalist id="wh-manualProductOptions"></datalist>
-<div id="wh-manualProductHint" style="margin-top:6px;font-size:12px;color:#64748b;line-height:1.5;">输入关键字后选择一款产品，无需逐级下拉。</div>
-</div>
 <div class="stock-filter" style="margin-bottom: 16px;">
 <div class="form-group">
 <label>品牌</label>
@@ -4007,12 +4182,29 @@
 <div class="preview-modal-header">
 <h3 class="text-xl font-bold">销售清单预览</h3>
 <div>
-<button class="btn-download" onclick="downloadSalesReceipt()">📥 保存图片</button>
-<button class="btn-close-modal" onclick="closeModal('salesReceiptModal')" style="margin-left: 10px;">关闭</button>
+<button class="btn-download" id="downloadSalesReceiptBtn" type="button" onclick="downloadSalesReceipt()">📥 保存图片</button>
+<button class="btn-close-modal" type="button" onclick="closeModal('salesReceiptModal')">关闭</button>
 </div>
 </div>
 <div class="preview-modal-body">
 <div id="salesReceipt"></div>
+</div>
+</div>
+</div>
+<!-- iPhone 销售清单图片保存 -->
+<div class="modal" id="salesImageSaveModal" role="dialog" aria-modal="true" aria-labelledby="salesImageSaveTitle" onclick="if (event.target === this) closeSalesReceiptImageSaver()">
+<div class="modal-content">
+<div class="image-save-header">
+<h3 class="text-lg font-bold" id="salesImageSaveTitle">销售清单图片已生成</h3>
+<button class="btn-close-modal" id="salesImageSaveClose" type="button" onclick="closeSalesReceiptImageSaver()">关闭</button>
+</div>
+<div class="image-save-body">
+<div style="font-size: 15px; line-height: 1.7; color: #334155;">长按下方图片，选择<strong>“存储到照片”</strong>。也可以点击底部“系统分享 / 保存”，再选择“存储图像”。</div>
+<img class="image-save-preview" id="salesReceiptSaveImage" alt="已生成的销售清单，长按可存储到照片"/>
+</div>
+<div class="image-save-actions">
+<button class="btn-close-modal" type="button" onclick="closeSalesReceiptImageSaver()">返回清单</button>
+<button class="btn-download" type="button" onclick="shareSalesReceiptImage()">系统分享 / 保存</button>
 </div>
 </div>
 </div>
@@ -4210,12 +4402,12 @@
 <!-- 财务微信对账模态框 -->
 <div class="modal" id="wechatReconcileModal">
 <div class="modal-content" style="max-width: 980px;">
-<div class="p-6 border-b border-gray-200 flex justify-between items-center">
+<div class="p-6 border-b border-gray-200 flex justify-between items-center reconcile-header">
 <h3 class="text-xl font-bold text-green-700">💚 财务微信余额核对</h3>
 <button class="text-gray-400 hover:text-gray-600" onclick="closeModal('wechatReconcileModal')">✕</button>
 </div>
-<div class="p-6">
-<div class="flex flex-wrap gap-3 items-end mb-4">
+<div class="p-6 reconcile-body">
+<div class="flex flex-wrap gap-3 items-end mb-4 reconcile-filters">
 <div>
 <label class="block text-sm font-medium text-gray-600 mb-1">期初微信余额</label>
 <input class="px-3 py-2 border rounded-lg w-36" id="wechatOpening" oninput="renderWechatList()" step="0.01" type="number" value="0"/>
@@ -4243,7 +4435,7 @@
 </div>
 <button class="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-lg" onclick="resetWechatFilters()">重置</button>
 </div>
-<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4 reconcile-summary">
 <div class="bg-green-50 border border-green-200 rounded-lg p-3 text-center">
 <div class="text-xs text-green-600 font-medium">💚 收款合计</div>
 <div class="text-xl font-bold text-green-700" id="wechatIncomeTotal">¥0.00</div>
@@ -4288,12 +4480,12 @@
 <!-- 公司账户对账模态框 -->
 <div class="modal" id="bankReconcileModal">
 <div class="modal-content" style="max-width: 980px;">
-<div class="p-6 border-b border-gray-200 flex justify-between items-center">
+<div class="p-6 border-b border-gray-200 flex justify-between items-center reconcile-header">
 <h3 class="text-xl font-bold text-blue-700">🏦 公司账户余额核对</h3>
 <button class="text-gray-400 hover:text-gray-600" onclick="closeModal('bankReconcileModal')">✕</button>
 </div>
-<div class="p-6">
-<div class="flex flex-wrap gap-3 items-end mb-4">
+<div class="p-6 reconcile-body">
+<div class="flex flex-wrap gap-3 items-end mb-4 reconcile-filters">
 <div>
 <label class="block text-sm font-medium text-gray-600 mb-1">期初账户余额</label>
 <input class="px-3 py-2 border rounded-lg w-36" id="bankOpening" oninput="renderBankList()" step="0.01" type="number" value="0"/>
@@ -4322,7 +4514,7 @@
 </div>
 <button class="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-lg" onclick="resetBankFilters()">重置</button>
 </div>
-<div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">
+<div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4 reconcile-summary">
 <div class="bg-indigo-50 border border-indigo-200 rounded-lg p-3 text-center">
 <div class="text-xs text-indigo-600 font-medium">💰 股东出资</div>
 <div class="text-xl font-bold text-indigo-700" id="bankInvestTotal">¥0.00</div>
@@ -4349,7 +4541,7 @@
 <div class="text-xs mt-1 text-gray-400" id="bankBalanceDiff"></div>
 </div>
 </div>
-<div class="flex flex-wrap gap-3 items-end mb-4">
+<div class="flex flex-wrap gap-3 items-end mb-4 bank-actual-row">
 <div>
 <label class="block text-sm font-medium text-gray-600 mb-1">银行实际余额（对账用）</label>
 <input class="px-3 py-2 border rounded-lg w-52" id="bankActual" oninput="renderBankList()" placeholder="输入银行APP里的余额" step="0.01" type="number"/>
@@ -4389,43 +4581,22 @@
         // ==================== 配置 ====================
         
         // ==================== 编辑密码保护 ====================
-        const EDIT_PASSWORD = '03261';
+        const EDIT_PASSWORD = '0033';
         let isEditVerified = sessionStorage.getItem('finance_edit_verified') === 'true';
 
-        // 检查编辑权限
         function checkEditPermission() {
-            if (isEditVerified) {
-                return true;
-            }
-
-            const input = prompt('请输入编辑密码：');
-            if (input === EDIT_PASSWORD) {
+            if (isEditVerified || sessionStorage.getItem('finance_edit_verified') === 'true') {
                 isEditVerified = true;
-                sessionStorage.setItem('finance_edit_verified', 'true');
-                showToast('✅ 密码验证通过，当前会话可自由编辑');
                 return true;
-            } else {
-                showToast('❌ 密码错误，无法编辑', 'error');
-                return false;
             }
+            if (typeof openUnifiedEditPassword === 'function') {
+                openUnifiedEditPassword({ replay: captureFinanceEditReplay(window.event) });
+            }
+            return false;
         }
 
-        // 导出/导入密码检查
         function checkExportImportPermission() {
-            if (isEditVerified) {
-                return true;
-            }
-
-            const input = prompt('请输入操作密码：');
-            if (input === EDIT_PASSWORD) {
-                isEditVerified = true;
-                sessionStorage.setItem('finance_edit_verified', 'true');
-                showToast('✅ 密码验证通过');
-                return true;
-            } else {
-                showToast('❌ 密码错误，无法操作', 'error');
-                return false;
-            }
+            return checkEditPermission();
         }
 
         const CONFIG = {
@@ -4434,7 +4605,7 @@
             GITHUB_PATH: 'data.json',
             GITHUB_TOKEN: '', // Token 不再硬编码，首次使用时会提示输入
             PASSWORD: 'jiaxin123',
-            DELETE_PASSWORD: '0326'
+            DELETE_PASSWORD: '0033'
         };
 
         // 获取 GitHub Token（优先从 localStorage 读取，避免暴露在公开仓库代码中）
@@ -5112,16 +5283,13 @@ function deepCleanData(dataObj) {
 
         // ==================== 初始化 ====================
         document.addEventListener('DOMContentLoaded', function() {
-            const savedPassword = localStorage.getItem('finance_password');
-            if (savedPassword === CONFIG.PASSWORD) {
-                document.getElementById('passwordLayer').style.display = 'none';
-                document.getElementById('app').classList.remove('hidden');
-                initApp().catch(err => {
-                    console.error('initApp 初始化失败:', err);
-                    showToast('❌ 系统初始化失败: ' + err.message, 'error');
-                    alert('系统初始化失败，请刷新页面重试。错误：' + err.message);
-                });
-            }
+            document.getElementById('passwordLayer').style.display = 'none';
+            document.getElementById('app').classList.remove('hidden');
+            initApp().catch(err => {
+                console.error('initApp 初始化失败:', err);
+                showToast('❌ 系统初始化失败: ' + err.message, 'error');
+                alert('系统初始化失败，请刷新页面重试。错误：' + err.message);
+            });
         });
 
         // 全局未处理 Promise 错误捕获
@@ -5923,11 +6091,15 @@ function deepCleanData(dataObj) {
             // 与客户管理、资金概况统一：逐户欠款取正数后相加，预收不冲抵其他客户。
             const customerAccounts = calculateCustomerAccountSummary();
             const totalReceivable = customerAccounts.totals.receivable;
-            // 从采购订单实时计算供应商欠款
-            const totalPayable = (data.purchaseOrders || []).reduce((sum, o) => sum + (o.remainingAmount || 0), 0);
+            // 与供应商板块、资金概况统一：逐户欠款取正数后相加。
+            const supplierAccounts = calculateSupplierAccountSummary();
+            const totalPayable = supplierAccounts.totals.payable;
 
             document.getElementById('totalReceivable').textContent = `¥${totalReceivable.toFixed(0)}`;
             document.getElementById('totalPayable').textContent = `¥${totalPayable.toFixed(0)}`;
+            const inventorySummary = calculateInventoryValueSummary();
+            document.getElementById('dashboardInventoryValue').textContent = `¥${inventorySummary.value.toFixed(0)}`;
+            document.getElementById('dashboardInventoryQuantity').textContent = `当前库存 ${inventorySummary.quantity.toLocaleString()} 件 · 按售价计算`;
         }
 
         // ==================== 采购管理（收购单） ====================
@@ -7757,16 +7929,99 @@ function deepCleanData(dataObj) {
             }
         }
 
-function downloadSalesReceipt() {
-            document.getElementById('loading').classList.add('show');
-            const element = document.querySelector('.sales-list-wrapper');
-            html2canvas(element, { scale: 2, backgroundColor: '#ffffff', width: 1100, height: element.offsetHeight }).then(canvas => {
-                const link = document.createElement('a');
-                link.download = '销售清单_' + new Date().toISOString().split('T')[0] + '.png';
-                link.href = canvas.toDataURL('image/png');
-                link.click();
-                document.getElementById('loading').classList.remove('show');
-            });
+        let salesReceiptImageExport = null;
+
+        function isAppleMobileDevice() {
+            return /iPad|iPhone|iPod/i.test(navigator.userAgent) ||
+                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        }
+
+        async function downloadSalesReceipt() {
+            const loading = document.getElementById('loading');
+            const button = document.getElementById('downloadSalesReceiptBtn');
+            if (button.disabled) return;
+
+            button.disabled = true;
+            button.textContent = '正在生成...';
+            loading.classList.add('show');
+
+            try {
+                const element = document.querySelector('#salesReceipt .sales-list-wrapper');
+                if (!element) throw new Error('没有找到销售清单');
+                if (typeof html2canvas !== 'function') throw new Error('图片组件尚未加载，请检查网络后重试');
+
+                const canvas = await html2canvas(element, {
+                    scale: 2,
+                    backgroundColor: '#ffffff',
+                    width: 1100,
+                    height: element.offsetHeight,
+                    useCORS: true
+                });
+                const fileName = '销售清单_' + new Date().toISOString().split('T')[0] + '.png';
+                const dataUrl = canvas.toDataURL('image/png');
+
+                if (isAppleMobileDevice()) {
+                    const blob = await new Promise((resolve, reject) => {
+                        canvas.toBlob(value => value ? resolve(value) : reject(new Error('图片转换失败')), 'image/png');
+                    });
+                    salesReceiptImageExport = { blob, dataUrl, fileName };
+                    const previewImage = document.getElementById('salesReceiptSaveImage');
+                    previewImage.src = dataUrl;
+                    if (typeof previewImage.decode === 'function') {
+                        try { await previewImage.decode(); } catch (decodeError) {}
+                    }
+                    document.getElementById('salesImageSaveModal').classList.add('active');
+                    document.getElementById('salesImageSaveClose').focus();
+                } else {
+                    const link = document.createElement('a');
+                    link.download = fileName;
+                    link.href = dataUrl;
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                    showToast('销售清单图片已下载', 'success');
+                }
+            } catch (error) {
+                console.error('销售清单图片生成失败:', error);
+                showToast('图片生成失败：' + (error.message || '请稍后重试'), 'error');
+            } finally {
+                loading.classList.remove('show');
+                button.disabled = false;
+                button.textContent = '📥 保存图片';
+            }
+        }
+
+        function shareSalesReceiptImage() {
+            if (!salesReceiptImageExport) {
+                showToast('请重新生成销售清单图片', 'warning');
+                return;
+            }
+
+            try {
+                const file = new File([salesReceiptImageExport.blob], salesReceiptImageExport.fileName, { type: 'image/png' });
+                if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+                    navigator.share({
+                        files: [file],
+                        title: '佳信水产销售清单'
+                    }).catch(error => {
+                        if (error && error.name !== 'AbortError') {
+                            console.error('系统分享失败:', error);
+                            showToast('无法打开系统分享，请长按图片选择“存储到照片”', 'warning');
+                        }
+                    });
+                } else {
+                    showToast('请长按图片，选择“存储到照片”', 'warning');
+                }
+            } catch (error) {
+                console.error('系统分享失败:', error);
+                showToast('请长按图片，选择“存储到照片”', 'warning');
+            }
+        }
+
+        function closeSalesReceiptImageSaver() {
+            closeModal('salesImageSaveModal');
+            document.getElementById('salesReceiptSaveImage').src = '';
+            salesReceiptImageExport = null;
         }
 
         function renderSalesList() {
@@ -8008,55 +8263,61 @@ function downloadSalesReceipt() {
         }
 
         // ==================== 供应商管理 ====================
-        function renderSupplierList() {
+        // 与供应商板块、仪表盘和资金概况统一：逐户计算，预付不冲抵其他供应商欠款。
+        function calculateSupplierAccountSummary() {
             const supplierMap = new Map();
-
-            data.suppliers.forEach(s => {
-                if (!supplierMap.has(s.name)) {
-                    supplierMap.set(s.name, {
-                        id: s.id,
-                        name: s.name,
-                        phone: s.phone,
-                        remark: s.remark,
+            (data.suppliers || []).forEach(supplier => {
+                if (!supplierMap.has(supplier.name)) {
+                    supplierMap.set(supplier.name, {
+                        id: supplier.id,
+                        name: supplier.name,
+                        phone: supplier.phone || '',
+                        remark: supplier.remark || '',
                         totalAmount: 0,
                         paidAmount: 0,
                         remainingAmount: 0,
+                        payable: 0,
+                        prepaid: 0,
                         orderCount: 0
                     });
                 }
             });
-
-            // 先统计订单金额
-            data.purchaseOrders.forEach(order => {
-                const supplier = data.suppliers.find(s => s.id === order.supplierId);
+            (data.purchaseOrders || []).forEach(order => {
+                const supplier = (data.suppliers || []).find(s => s.id === order.supplierId);
                 if (supplier && supplierMap.has(supplier.name)) {
-                    const s = supplierMap.get(supplier.name);
-                    s.totalAmount += order.totalAmount || 0;
-                    s.orderCount += 1;
+                    const summary = supplierMap.get(supplier.name);
+                    summary.totalAmount += Number(order.totalAmount) || 0;
+                    summary.orderCount += 1;
                 }
             });
-
-            // 从收付款流水实时计算已付金额（与对账单保持一致）
-            supplierMap.forEach(s => {
-                const allSupplierIds = data.suppliers
-                    .filter(sup => sup.name === s.name)
-                    .map(sup => sup.id);
-                const totalPayments = data.transactions
-                    .filter(t => allSupplierIds.includes(t.partyId) && t.type === 'expense' && !t.isExpensePayment)
-                    .reduce((sum, t) => sum + (t.amount || 0), 0);
-                s.paidAmount = totalPayments;
-                s.remainingAmount = s.totalAmount - totalPayments;
+            supplierMap.forEach(summary => {
+                const supplierIds = (data.suppliers || [])
+                    .filter(supplier => supplier.name === summary.name)
+                    .map(supplier => supplier.id);
+                summary.paidAmount = (data.transactions || [])
+                    .filter(t => supplierIds.includes(t.partyId) && t.type === 'expense' && !t.isExpensePayment && !isCustomerRefund(t))
+                    .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+                summary.remainingAmount = summary.totalAmount - summary.paidAmount;
+                summary.payable = Math.max(0, summary.remainingAmount);
+                summary.prepaid = Math.max(0, -summary.remainingAmount);
             });
+            const suppliers = Array.from(supplierMap.values());
+            const totals = suppliers.reduce((acc, summary) => {
+                acc.totalAmount += summary.totalAmount;
+                acc.paidAmount += summary.paidAmount;
+                acc.remainingAmount += summary.remainingAmount;
+                acc.payable += summary.payable;
+                acc.prepaid += summary.prepaid;
+                acc.orderCount += summary.orderCount;
+                return acc;
+            }, { totalAmount: 0, paidAmount: 0, remainingAmount: 0, payable: 0, prepaid: 0, orderCount: 0 });
+            return { suppliers, totals };
+        }
 
-            const uniqueSuppliers = Array.from(supplierMap.values());
-
-            const supplierTotals = uniqueSuppliers.reduce((acc, s) => ({
-                totalAmount: acc.totalAmount + s.totalAmount,
-                paidAmount: acc.paidAmount + s.paidAmount,
-                remainingAmount: acc.remainingAmount + s.remainingAmount,
-                orderCount: acc.orderCount + s.orderCount
-            }), { totalAmount: 0, paidAmount: 0, remainingAmount: 0, orderCount: 0 });
-
+        function renderSupplierList() {
+            const accountSummary = calculateSupplierAccountSummary();
+            const uniqueSuppliers = accountSummary.suppliers;
+            const supplierTotals = accountSummary.totals;
             document.getElementById('supplierList').innerHTML = uniqueSuppliers.map(s => `
                 <tr class="hover:bg-purple-50 transition-colors">
                     <td class="px-4 py-3">
@@ -8066,14 +8327,16 @@ function downloadSalesReceipt() {
                     </td>
                     <td class="px-4 py-3">
                         ${s.totalAmount > 0 ? `
-                            <div class="text-sm font-bold text-gray-900">¥${s.totalAmount.toFixed(2)}</div>
+                            <div class="text-sm font-bold text-gray-900">订单：¥${s.totalAmount.toFixed(2)}</div>
                             <div class="text-xs text-green-600">已付: ¥${s.paidAmount.toFixed(2)}</div>
-                            <div class="text-xs ${s.remainingAmount > 0 ? 'text-red-600 font-medium' : 'text-gray-400'}">未付: ¥${s.remainingAmount.toFixed(2)}</div>
-                        ` : '<span class="text-sm text-gray-400">无交易</span>'}
+                        ` : '<div class="text-sm text-gray-500">未开单</div>'}
+                        ${s.totalAmount === 0 ? `<div class="text-xs text-green-600">已付: ¥${s.paidAmount.toFixed(2)}</div>` : ''}
+                        ${s.payable > 0 ? `<div class="text-xs text-red-600 font-medium">未付: ¥${s.payable.toFixed(2)}</div>` : ''}
+                        ${s.prepaid > 0 ? `<div class="text-xs text-blue-600 font-medium">预付: ¥${s.prepaid.toFixed(2)}</div>` : ''}
                     </td>
                     <td class="px-4 py-3 text-sm">
-                        ${s.remainingAmount > 0 ? `<button onclick="paySupplier('${s.id}')" class="text-orange-600 hover:text-orange-800 font-medium">付款</button>` : ''}
-                        ${s.totalAmount === 0 ? `<button onclick="deletePartyConfirm('${s.id}', '${s.name}', 'supplier')" class="text-red-600 hover:text-red-800 font-medium ml-2">删除</button>` : ''}
+                        ${s.payable > 0 ? `<button onclick="paySupplier('${s.id}')" class="text-orange-600 hover:text-orange-800 font-medium">付款</button>` : ''}
+                        ${s.totalAmount === 0 && s.paidAmount === 0 ? `<button onclick="deletePartyConfirm('${s.id}', '${s.name}', 'supplier')" class="text-red-600 hover:text-red-800 font-medium ml-2">删除</button>` : ''}
                     </td>
                 </tr>
             `).join('') + `
@@ -8082,9 +8345,10 @@ function downloadSalesReceipt() {
                         合计 <span class="text-xs font-normal text-purple-700">(${uniqueSuppliers.length}位供应商, ${supplierTotals.orderCount}单)</span>
                     </td>
                     <td class="px-4 py-3">
-                        <div class="text-sm font-bold text-purple-900">¥${supplierTotals.totalAmount.toFixed(2)}</div>
+                        <div class="text-sm font-bold text-purple-900">订单：¥${supplierTotals.totalAmount.toFixed(2)}</div>
                         <div class="text-xs text-green-700 font-medium">已付: ¥${supplierTotals.paidAmount.toFixed(2)}</div>
-                        <div class="text-xs ${supplierTotals.remainingAmount > 0 ? 'text-red-700 font-bold' : 'text-purple-600'}">未付: ¥${supplierTotals.remainingAmount.toFixed(2)}</div>
+                        <div class="text-xs text-red-700 font-bold">未付合计: ¥${supplierTotals.payable.toFixed(2)}</div>
+                        ${supplierTotals.prepaid > 0 ? `<div class="text-xs text-blue-700 font-bold">预付合计: ¥${supplierTotals.prepaid.toFixed(2)}</div>` : ''}
                     </td>
                     <td class="px-4 py-3"></td>
                 </tr>
@@ -12426,7 +12690,7 @@ function resetExpenseFilters() {
                     <!-- 其他资金状况 -->
                     <div style="margin-top: 16px; padding-top: 16px; border-top: 1px dashed #bae6fd;">
                         <div style="font-size: 13px; color: #0369a1; font-weight: 600; margin-bottom: 8px;">📊 其他资金状况</div>
-                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; font-size: 13px;">
+                        <div class="capital-other-grid" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; font-size: 13px;">
                             <div style="background: white; padding: 8px; border-radius: 6px; text-align: center;">
                                 <div style="color: #6b7280;">客户欠款（应收）</div>
                                 <div style="color: #f59e0b; font-weight: 600;">¥${data.customerReceivable.toFixed(2)}</div>
@@ -12438,6 +12702,11 @@ function resetExpenseFilters() {
                             <div style="background: white; padding: 8px; border-radius: 6px; text-align: center;">
                                 <div style="color: #6b7280;">费用未付</div>
                                 <div style="color: #ef4444; font-weight: 600;">¥${data.expenseUnpaid.toFixed(2)}</div>
+                            </div>
+                            <div style="background: white; padding: 8px; border-radius: 6px; text-align: center;">
+                                <div style="color: #6b7280;">货值合计（剩余货物价值）</div>
+                                <div id="capitalInventoryValue" style="color: #0891b2; font-weight: 700;">¥${data.inventoryValue.toFixed(2)}</div>
+                                <div style="color: #94a3b8; font-size: 11px; margin-top: 2px;">售价×当前库存 · ${data.inventoryQuantity.toLocaleString()} 件</div>
                             </div>
                         </div>
                     </div>
@@ -12455,6 +12724,23 @@ function resetExpenseFilters() {
                 }
             }
             detailContainer.innerHTML = detailHtml;
+        }
+
+        // 当前剩余货物价值：仓库产品售价 × 当前正数库存。仅作资产信息展示，不计入现金或净资产。
+        function calculateInventoryValueSummary() {
+            let warehouseData = {};
+            try { warehouseData = JSON.parse(localStorage.getItem('warehouse_data_cache') || '{}'); }
+            catch (error) { warehouseData = {}; }
+            const products = Array.isArray(warehouseData.products) ? warehouseData.products : (data.products || []);
+            const stock = warehouseData.stock && typeof warehouseData.stock === 'object' ? warehouseData.stock : {};
+            return (products || []).reduce((summary, product) => {
+                const quantity = Math.max(0, Number(stock[product.id]) || 0);
+                const price = Number(product.price) || 0;
+                summary.quantity += quantity;
+                summary.value += quantity * price;
+                if (quantity > 0 && price > 0) summary.productCount += 1;
+                return summary;
+            }, { value: 0, quantity: 0, productCount: 0 });
         }
 
         // ==================== 资金概况 ====================
@@ -12522,7 +12808,7 @@ function resetExpenseFilters() {
             expenseDetails.sort((a, b) => new Date(b.date) - new Date(a.date));
 
             // 供应商欠款
-            const supplierDebt = (data.suppliers || []).reduce((sum, s) => sum + (s.balance || 0), 0);
+            const supplierDebt = calculateSupplierAccountSummary().totals.payable;
             // 费用未付：只要登记过“已付金额”或产生过费用付款流水，都要冲减负债；
             // 同一笔付款若同时体现在“登记已付”和“付款流水”里，只扣一次（按 expenseId 匹配去重）。
             const expenseList = data.expenses || [];
@@ -12559,6 +12845,7 @@ function resetExpenseFilters() {
             // 与客户管理、仪表盘统一：逐户欠款取正数后相加，预收不冲抵其他客户。
             const customerAccounts = calculateCustomerAccountSummary();
             const customerReceivable = customerAccounts.totals.receivable;
+            const inventorySummary = calculateInventoryValueSummary();
 
             // 流动资金 = 股东出资 + 客户收款 - 所有费用支出
             const liquidity = totalInvestment + totalIncome - totalSupplierPayment - totalExpensePayment;
@@ -12578,6 +12865,10 @@ function resetExpenseFilters() {
             document.getElementById('capitalLiabilitySupplier').textContent = '¥' + supplierDebt.toFixed(0);
             document.getElementById('capitalLiabilityExpense').textContent = '¥' + expenseUnpaid.toFixed(0);
             document.getElementById('capitalLiabilityTotal').textContent = '¥' + totalLiability.toFixed(0);
+            const inventoryValueEl = document.getElementById('capitalInventoryValue');
+            if (inventoryValueEl) inventoryValueEl.textContent = '¥' + inventorySummary.value.toFixed(0);
+            const inventoryValueMainEl = document.getElementById('capitalInventoryValueMain');
+            if (inventoryValueMainEl) inventoryValueMainEl.textContent = '¥' + inventorySummary.value.toFixed(0);
 
             // 显示计算明细（用于核对）
             renderCapitalCalculationDetail({
@@ -12594,6 +12885,9 @@ function resetExpenseFilters() {
                 supplierDebt,
                 expenseUnpaid,
                 customerReceivable,
+                inventoryValue: inventorySummary.value,
+                inventoryQuantity: inventorySummary.quantity,
+                inventoryProductCount: inventorySummary.productCount,
                 netWorth
             });
 
@@ -15602,7 +15896,7 @@ function updateStats() {
       if (warning) {
         if (status === 'error' || (status !== 'synced' && !getGitHubToken())) {
           warning.style.display = 'block';
-          warning.innerHTML = '⚠️ ' + (getGitHubToken() ? '云端连接失败，数据仅保存在本地' : '未配置 GitHub Token，请点击右上角配置');
+          warning.innerHTML = '⚠️ ' + (getGitHubToken() ? '云端连接失败，数据仅保存在本地' : '未配置 GitHub Token，请先在财务顶部设置');
           setTimeout(() => { warning.style.display = 'none'; }, 8000);
         } else {
           warning.style.display = 'none';
@@ -15676,12 +15970,13 @@ function updateStats() {
       }
     }
 
-    // 密码验证状态
-    const pagePassword = '0326';
-    const verifiedPages = new Set(); // 已验证的页面
+    // 密码验证状态：与财务共用 0033 和同一会话验证结果。
+    const pagePassword = '0033';
+    const verifiedPages = new Set();
+    let editPermissionVerified = sessionStorage.getItem('finance_edit_verified') === 'true';
+    let pendingEditPermissionCallback = null;
 
     function switchPage(page) {
-      // 页面切换不需要密码，自由浏览
       doSwitchPage(page);
     }
 
@@ -15695,102 +15990,36 @@ function updateStats() {
       if (page === 'wh-stock') { updateStats(); renderStockTable(); }
       else if (page === 'wh-flow') { renderFlow(); updateFlowCascadeOptions(); }
       else if (page === 'wh-manual') { initManualPage(); }
-    else if (page === 'wh-invoiced') { initInvoicedPage(); }
-    else if (page === 'wh-products') { initProductPage(); }
-    else if (page === 'wh-batch') { initProfitBatchPage(); }
-    else if (page === 'wh-carton') { initCartonModule(); }
+      else if (page === 'wh-invoiced') { initInvoicedPage(); }
+      else if (page === 'wh-products') { initProductPage(); }
+      else if (page === 'wh-batch') { initProfitBatchPage(); }
+      else if (page === 'wh-carton') { initCartonModule(); }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    // 显示密码验证弹窗
-    let pendingEditPermissionCallback = null;
-
     function showPasswordModal(targetPage) {
       pendingEditPermissionCallback = typeof targetPage === 'function' ? targetPage : null;
-      const modal = document.createElement('div');
-      modal.id = 'wh-passwordModal';
-      modal.style.cssText = `
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: rgba(0,0,0,0.6);
-        backdrop-filter: blur(4px);
-        z-index: 10000;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 16px;
-      `;
-
-      modal.innerHTML = `
-        <div style="background: white; border-radius: 16px; padding: 32px; width: 100%; max-width: 360px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); animation: wh-fadeIn 0.3s ease-out;">
-          <div style="text-align: center; margin-bottom: 24px;">
-            <div style="font-size: 48px; margin-bottom: 8px;">🔐</div>
-            <div style="font-size: 20px; font-weight: 700; color: #0f172a; margin-bottom: 4px;">需要验证</div>
-            <div style="font-size: 14px; color: #64748b;">请输入操作密码</div>
-          </div>
-
-          <div style="margin-bottom: 20px;">
-            <input type="password" id="wh-passwordInput" placeholder="请输入密码" maxlength="10" style="width: 100%; padding: 14px; font-size: 18px; text-align: center; letter-spacing: 8px; border: 2px solid #e2e8f0; border-radius: 12px; outline: none; transition: all 0.2s;">
-            <div id="wh-passwordError" style="color: #dc2626; font-size: 13px; margin-top: 8px; text-align: center; display: none;">密码错误，请重试</div>
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-            <button onclick="wh.closePasswordModal()" style="padding: 14px; border: 1.5px solid #e2e8f0; background: white; border-radius: 10px; font-weight: 600; color: #64748b; cursor: pointer; font-size: 15px;">取消</button>
-            <button onclick="wh.verifyPassword()" style="padding: 14px; border: none; background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%); border-radius: 10px; font-weight: 600; color: white; cursor: pointer; font-size: 15px; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);">确认</button>
-          </div>
-        </div>
-      `;
-
-      modal.classList.add('warehouse-ui');
-      document.body.appendChild(modal);
-
-      // 聚焦输入框
-      setTimeout(() => {
-        document.getElementById('wh-passwordInput').focus();
-        document.getElementById('wh-passwordInput').addEventListener('keypress', function(e) {
-          if (e.key === 'Enter') verifyPassword(targetPage);
-        });
-      }, 100);
-    }
-
-    // 关闭密码弹窗
-    function closePasswordModal() {
-      const modal = document.getElementById('wh-passwordModal');
-      if (modal) modal.remove();
-    }
-
-    // 验证密码（通用权限检查）
-    let editPermissionVerified = false;
-
-    function verifyPassword(callback) {
-      const action = typeof callback === 'function' ? callback : pendingEditPermissionCallback;
-      pendingEditPermissionCallback = null;
-      const input = document.getElementById('wh-passwordInput');
-      const error = document.getElementById('wh-passwordError');
-
-      if (input.value === pagePassword) {
-        // 密码正确
-        editPermissionVerified = true;
-        closePasswordModal();
-        if (typeof action === 'function') {
-          action();
+      window.openUnifiedEditPassword({
+        onSuccess: function() {
+          editPermissionVerified = true;
+          const action = pendingEditPermissionCallback;
+          pendingEditPermissionCallback = null;
+          if (typeof action === 'function') action();
         }
-        showToast('✅ 验证通过');
-      } else {
-        // 密码错误
-        error.style.display = 'block';
-        input.style.borderColor = '#dc2626';
-        input.value = '';
-        input.focus();
-      }
+      });
     }
 
-    // 通用编辑权限检查
+    function closePasswordModal() {
+      if (typeof window.closeUnifiedEditPassword === 'function') window.closeUnifiedEditPassword();
+    }
+
+    function verifyPassword() {
+      if (typeof window.confirmUnifiedEditPassword === 'function') window.confirmUnifiedEditPassword();
+    }
+
     function checkEditPermission(callback) {
-      if (editPermissionVerified) {
+      if (editPermissionVerified || sessionStorage.getItem('finance_edit_verified') === 'true') {
+        editPermissionVerified = true;
         callback();
         return;
       }
@@ -19658,39 +19887,6 @@ function showLoading(text) {
       brandSelect.innerHTML = '<option value="">请选择品牌</option>' + 
         brands.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
       updateManualCascade('brand');
-      updateManualProductOptions();
-    }
-
-    function manualProductSearchValue(product) {
-      return [product.brand, product.name, product.sku, product.net + 'kg'].join(' | ');
-    }
-
-    function updateManualProductOptions() {
-      const list = document.getElementById('wh-manualProductOptions');
-      if (!list) return;
-      list.innerHTML = products.map(p => {
-        const label = '库存 ' + (stock[p.id] || 0) + ' 件 · ¥' + (p.price || 0);
-        return '<option value="' + escapeHtml(manualProductSearchValue(p)) + '">' + escapeHtml(label) + '</option>';
-      }).join('');
-      const input = document.getElementById('wh-manualProductSearch');
-      if (input && manualSelectedProduct) input.value = manualProductSearchValue(manualSelectedProduct);
-    }
-
-    function updateManualProductSearch(input) {
-      const value = input.value.trim();
-      const product = products.find(p => manualProductSearchValue(p) === value);
-      const hint = document.getElementById('wh-manualProductHint');
-      manualSelectedProduct = product || null;
-      if (product) {
-        input.dataset.productId = product.id;
-        hint.textContent = '已选：' + product.brand + ' · ' + product.name + ' · ' + product.sku + ' · 当前库存 ' + (stock[product.id] || 0) + ' 件';
-        hint.style.color = '#059669';
-      } else {
-        delete input.dataset.productId;
-        hint.textContent = value ? '请从自动匹配的产品列表中选择一款产品。' : '输入关键字后选择一款产品，无需逐级下拉。';
-        hint.style.color = '#64748b';
-      }
-      updateManualCurrentStock();
     }
 
     function updateManualCascade(changedField) {
@@ -25310,7 +25506,6 @@ function showImportFromBatchModal() {
       updateUI: (typeof updateUI === "function" ? updateUI : undefined),
       verifyPassword: (typeof verifyPassword === "function" ? verifyPassword : undefined),
   };
-  api.updateManualProductSearch = updateManualProductSearch;
   window.wh = api;
 
   window.reconnectWarehouseAfterToken = async function() {
@@ -25347,7 +25542,6 @@ function showImportFromBatchModal() {
     const existing = document.getElementById('githubTokenSettingsModal');
     if (existing) {
       existing.style.display = 'flex';
-      setTimeout(() => document.getElementById('githubTokenInput')?.focus(), 50);
       return;
     }
     const modal = document.createElement('div');
@@ -25363,14 +25557,15 @@ function showImportFromBatchModal() {
           <button type="button" onclick="closeGitHubTokenSettings()" aria-label="关闭" style="border:0;background:#f1f5f9;color:#475569;width:32px;height:32px;border-radius:50%;font-size:22px;cursor:pointer;flex:none;">×</button>
         </div>
         <label for="githubTokenInput" style="display:block;margin-top:20px;margin-bottom:7px;font-size:14px;font-weight:700;">GitHub Personal Access Token</label>
-        <input id="githubTokenInput" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴 ghp_ 或 github_pat_ 开头的 Token" style="width:100%;box-sizing:border-box;padding:13px 14px;border:2px solid #cbd5e1;border-radius:10px;font-size:15px;outline:none;">
+        <input id="githubTokenInput" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="粘贴 ghp_ 或 github_pat_ 开头的 Token" style="width:100%;box-sizing:border-box;padding:13px 14px;border:2px solid #cbd5e1;border-radius:10px;font-size:15px;outline:none;">
         <div id="githubTokenError" style="display:none;margin-top:8px;color:#dc2626;font-size:13px;line-height:1.6;"></div>
         <div style="margin-top:12px;padding:12px 14px;border-radius:10px;background:#f0f9ff;color:#475569;font-size:13px;line-height:1.8;">
           没有 Token？<a href="https://github.com/settings/tokens" target="_blank" rel="noopener noreferrer" style="color:#2563eb;font-weight:700;">点这里打开 GitHub 生成页面</a><br>
-          Classic Token 请勾选 <strong>repo</strong> 权限；Fine-grained Token 请给目标仓库 <strong>Contents 读写</strong> 权限。
+          Classic Token 请勾选 <strong>repo</strong> 权限；Fine-grained Token 请给目标仓库 <strong>Contents 读写</strong> 权限。<br>
+          <strong>不设置 Token 也能使用</strong>，但只能保存在当前浏览器，不能多设备同步；请定期导出 JSON 备份。
         </div>
         <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px;">
-          <button type="button" onclick="closeGitHubTokenSettings()" style="padding:11px 18px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#475569;font-weight:600;cursor:pointer;">稍后设置</button>
+          <button type="button" onclick="closeGitHubTokenSettings()" style="padding:11px 18px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#475569;font-weight:600;cursor:pointer;">暂不设置，本机使用</button>
           <button type="button" id="saveGitHubTokenBtn" onclick="saveGitHubTokenSettings()" style="padding:11px 20px;border:0;border-radius:9px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer;">保存并连接</button>
         </div>
       </div>`;
@@ -25383,7 +25578,6 @@ function showImportFromBatchModal() {
     modal.addEventListener('click', event => {
       if (event.target === modal) window.closeGitHubTokenSettings();
     });
-    setTimeout(() => input.focus(), 50);
   };
 
   window.closeGitHubTokenSettings = function() {
@@ -25424,6 +25618,340 @@ function showImportFromBatchModal() {
       showToast('✅ Token 已保存，财务和仓库已重新连接云端');
     }
   };
+})();
+</script>
+
+
+<script>
+(function() {
+  let pendingUnifiedEditAction = null;
+
+  window.captureFinanceEditReplay = function(event) {
+    let target = event && event.target ? event.target : document.activeElement;
+    if (target && target.closest) target = target.closest('button, [onclick], [onchange]');
+    const eventType = event && event.type ? event.type : 'click';
+    return function() {
+      if (!target || !target.isConnected) {
+        showToast('✅ 验证通过，请再次点击刚才的操作');
+        return;
+      }
+      if (eventType === 'change') target.dispatchEvent(new Event('change', { bubbles: true }));
+      else if (eventType === 'input') target.dispatchEvent(new Event('input', { bubbles: true }));
+      else if (typeof target.click === 'function') target.click();
+    };
+  };
+
+  window.openUnifiedEditPassword = function(options) {
+    options = options || {};
+    pendingUnifiedEditAction = typeof options.onSuccess === 'function' ? options.onSuccess :
+      (typeof options.replay === 'function' ? options.replay : null);
+    let modal = document.getElementById('unifiedEditPasswordModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'unifiedEditPasswordModal';
+      modal.style.cssText = 'position:fixed;inset:0;z-index:35000;background:rgba(15,23,42,.58);display:flex;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(3px);';
+      modal.innerHTML = `
+        <div role="dialog" aria-modal="true" aria-labelledby="unifiedEditPasswordTitle" style="width:100%;max-width:390px;background:#fff;border-radius:16px;padding:22px;box-shadow:0 22px 60px rgba(0,0,0,.24);color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,'Noto Sans SC','Microsoft YaHei',sans-serif;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+            <div id="unifiedEditPasswordTitle" style="font-size:20px;font-weight:800;">编辑验证</div>
+            <button type="button" onclick="closeUnifiedEditPassword()" aria-label="关闭" style="width:30px;height:30px;border:0;border-radius:50%;background:#f1f5f9;color:#64748b;font-size:20px;cursor:pointer;">×</button>
+          </div>
+          <div style="margin-top:6px;font-size:13px;color:#64748b;line-height:1.6;">财务和仓库通用。本次打开只需验证一次。</div>
+          <label for="unifiedEditPasswordInput" style="display:block;margin-top:16px;margin-bottom:6px;font-size:13px;font-weight:700;">编辑密码</label>
+          <input id="unifiedEditPasswordInput" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" maxlength="10" placeholder="请输入编辑密码" style="width:100%;box-sizing:border-box;padding:12px;border:2px solid #cbd5e1;border-radius:9px;font-size:18px;letter-spacing:2px;outline:none;">
+          <div id="unifiedEditPasswordError" style="display:none;margin-top:7px;color:#dc2626;font-size:13px;">密码不正确，请重新输入。</div>
+          <div style="display:flex;justify-content:flex-end;gap:9px;margin-top:18px;">
+            <button type="button" onclick="closeUnifiedEditPassword()" style="padding:10px 18px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#475569;font-weight:600;cursor:pointer;">取消</button>
+            <button type="button" onclick="confirmUnifiedEditPassword()" style="padding:10px 22px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer;">确认</button>
+          </div>
+        </div>`;
+      document.body.appendChild(modal);
+      document.getElementById('unifiedEditPasswordInput').addEventListener('keydown', function(event) {
+        if (event.key === 'Enter') window.confirmUnifiedEditPassword();
+      });
+      modal.addEventListener('click', function(event) {
+        if (event.target === modal) window.closeUnifiedEditPassword();
+      });
+    }
+    const input = document.getElementById('unifiedEditPasswordInput');
+    input.value = '';
+    document.getElementById('unifiedEditPasswordError').style.display = 'none';
+    modal.style.display = 'flex';
+    // Intentionally no input.focus(): keep the mobile keyboard closed until tapped.
+  };
+
+  window.closeUnifiedEditPassword = function() {
+    pendingUnifiedEditAction = null;
+    const modal = document.getElementById('unifiedEditPasswordModal');
+    if (modal) modal.style.display = 'none';
+  };
+
+  window.confirmUnifiedEditPassword = function() {
+    const input = document.getElementById('unifiedEditPasswordInput');
+    const error = document.getElementById('unifiedEditPasswordError');
+    if (!input) return;
+    if (input.value.trim() !== '0033') {
+      error.style.display = 'block';
+      return;
+    }
+    error.style.display = 'none';
+    isEditVerified = true;
+    sessionStorage.setItem('finance_edit_verified', 'true');
+    const action = pendingUnifiedEditAction;
+    pendingUnifiedEditAction = null;
+    const modal = document.getElementById('unifiedEditPasswordModal');
+    if (modal) modal.style.display = 'none';
+    showToast('✅ 验证通过，财务和仓库均可编辑');
+    if (action) setTimeout(action, 0);
+  };
+})();
+</script>
+
+
+<script>
+(function() {
+  let activeInput = null;
+  let activeOptions = [];
+  let activeIndex = -1;
+  let chooseActive = null;
+
+  const dropdown = document.createElement('div');
+  dropdown.id = 'globalAutocompleteDropdown';
+  dropdown.style.cssText = 'position:fixed;z-index:45000;display:none;background:#fff;border:1px solid #94a3b8;border-radius:9px;box-shadow:0 12px 32px rgba(15,23,42,.2);overflow-y:auto;max-height:250px;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;';
+  document.body.appendChild(dropdown);
+
+  function normalize(value) { return String(value || '').trim().toLowerCase(); }
+  function closeDropdown() {
+    dropdown.style.display = 'none';
+    activeInput = null;
+    activeOptions = [];
+    activeIndex = -1;
+    chooseActive = null;
+  }
+  function positionDropdown() {
+    if (!activeInput || dropdown.style.display === 'none') return;
+    const rect = activeInput.getBoundingClientRect();
+    const width = Math.max(rect.width, 150);
+    dropdown.style.width = width + 'px';
+    dropdown.style.left = Math.max(6, Math.min(rect.left, window.innerWidth - width - 6)) + 'px';
+    const below = window.innerHeight - rect.bottom;
+    if (below < 260 && rect.top > 270) {
+      dropdown.style.top = 'auto';
+      dropdown.style.bottom = (window.innerHeight - rect.top + 4) + 'px';
+      dropdown.style.maxHeight = Math.min(240, rect.top - 16) + 'px';
+    } else {
+      dropdown.style.bottom = 'auto';
+      dropdown.style.top = (rect.bottom + 4) + 'px';
+      dropdown.style.maxHeight = Math.min(250, Math.max(110, below - 12)) + 'px';
+    }
+  }
+  function paintDropdown() {
+    if (!activeOptions.length) {
+      dropdown.innerHTML = '<div style="padding:12px;color:#94a3b8;font-size:13px;">没有匹配项</div>';
+      return;
+    }
+    dropdown.innerHTML = '';
+    activeOptions.forEach((option, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.style.cssText = 'display:block;width:100%;min-height:44px;padding:11px 12px;border:0;border-bottom:1px solid #f1f5f9;background:' + (index === activeIndex ? '#dbeafe' : '#fff') + ';color:#0f172a;text-align:left;cursor:pointer;font-size:14px;line-height:1.45;touch-action:manipulation;';
+      button.innerHTML = '<div style="font-weight:600;pointer-events:none;">' + option.labelHtml + '</div>' + (option.detailHtml ? '<div style="margin-top:2px;color:#64748b;font-size:12px;pointer-events:none;">' + option.detailHtml + '</div>' : '');
+      button.addEventListener('pointerdown', event => {
+        // Keep the input focused on touch devices; select only on click so the
+        // option is not detached between pointerdown and pointerup.
+        event.preventDefault();
+      });
+      button.addEventListener('click', event => {
+        event.preventDefault();
+        if (chooseActive) chooseActive(option);
+      });
+      button.addEventListener('mousemove', () => {
+        activeIndex = index;
+        dropdown.querySelectorAll('button').forEach((item, itemIndex) => {
+          item.style.background = itemIndex === activeIndex ? '#dbeafe' : '#fff';
+        });
+      });
+      dropdown.appendChild(button);
+    });
+  }
+  function openDropdown(input, options, onChoose) {
+    activeInput = input;
+    activeOptions = options.slice(0, 60);
+    activeIndex = options.length ? 0 : -1;
+    chooseActive = onChoose;
+    paintDropdown();
+    dropdown.style.display = 'block';
+    positionDropdown();
+  }
+  function filtered(options, query) {
+    const q = normalize(query);
+    if (!q) return options;
+    return options.filter(option => normalize(option.search || option.value || option.label).includes(q));
+  }
+  function escapeHtml(value) {
+    const div = document.createElement('div');
+    div.textContent = String(value == null ? '' : value);
+    return div.innerHTML;
+  }
+  function bindKeyboard(input, getOptions, onChoose) {
+    input.addEventListener('keydown', event => {
+      if (event.key === 'Escape') { closeDropdown(); return; }
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        if (!activeOptions.length) return;
+        activeIndex = event.key === 'ArrowDown' ? Math.min(activeIndex + 1, activeOptions.length - 1) : Math.max(0, activeIndex - 1);
+        paintDropdown();
+      } else if (event.key === 'Enter' && activeInput === input && activeIndex >= 0 && activeOptions[activeIndex]) {
+        event.preventDefault();
+        if (chooseActive) chooseActive(activeOptions[activeIndex]);
+      }
+    });
+    input.addEventListener('blur', () => setTimeout(() => { if (activeInput === input) closeDropdown(); }, 140));
+  }
+
+  function attachDatalistInput(input) {
+    if (!input || input._customAutocompleteAttached) return;
+    const listId = input.getAttribute('list');
+    if (!listId) return;
+    const datalist = document.getElementById(listId);
+    if (!datalist) return;
+    input._customAutocompleteAttached = true;
+    input.removeAttribute('list');
+    input.autocomplete = 'off';
+    input.setAttribute('data-lpignore', 'true');
+    const getOptions = () => Array.from(datalist.options).map(option => {
+      const value = option.value || option.textContent;
+      return { value, label: value, search: value + ' ' + option.label, labelHtml: escapeHtml(value), detailHtml: escapeHtml(option.label && option.label !== value ? option.label : '') };
+    });
+    const onChoose = option => {
+      input.value = option.value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      closeDropdown();
+    };
+    input.addEventListener('focus', () => openDropdown(input, filtered(getOptions(), ''), onChoose));
+    input.addEventListener('input', () => openDropdown(input, filtered(getOptions(), input.value), onChoose));
+    bindKeyboard(input, getOptions, onChoose);
+  }
+
+  function attachProductSelect(select) {
+    if (!select || select._productAutocompleteInput) return;
+    const input = document.createElement('input');
+    input.id = select.id + 'Autocomplete';
+    input.type = 'text';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.setAttribute('data-lpignore', 'true');
+    input.className = select.className + ' product-autocomplete-input';
+    input.style.cssText = select.style.cssText + ';width:100%;box-sizing:border-box;background-color:#fff;';
+    input.placeholder = select.options[0] ? select.options[0].textContent : '输入关键字搜索';
+    select._productAutocompleteInput = input;
+    select._productAutocompleteOriginalDisplay = select.style.display;
+    select.style.setProperty('display', 'none', 'important');
+    select.setAttribute('aria-hidden', 'true');
+    select.parentNode.insertBefore(input, select);
+
+    const getOptions = () => Array.from(select.options).filter(option => option.value !== '').map(option => ({
+      value: option.value,
+      label: option.textContent.trim(),
+      search: option.textContent,
+      labelHtml: escapeHtml(option.textContent.trim())
+    }));
+    const syncInput = () => {
+      const selected = select.options[select.selectedIndex];
+      input.value = selected && selected.value ? selected.textContent.trim() : '';
+      input.placeholder = select.options[0] ? select.options[0].textContent : '输入关键字搜索';
+    };
+    const onChoose = option => {
+      select.value = option.value;
+      input.value = option.label;
+      closeDropdown();
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    input.addEventListener('focus', () => openDropdown(input, getOptions(), onChoose));
+    input.addEventListener('input', () => openDropdown(input, filtered(getOptions(), input.value), onChoose));
+    input.addEventListener('change', syncInput);
+    select.addEventListener('change', syncInput);
+    bindKeyboard(input, getOptions, onChoose);
+    const observer = new MutationObserver(syncInput);
+    observer.observe(select, { childList: true });
+    select._productAutocompleteObserver = observer;
+    syncInput();
+  }
+
+  function customerOptions() {
+    return (data.customers || []).map(customer => ({ value: customer.name, label: customer.name, search: customer.name + ' ' + (customer.phone || ''), labelHtml: escapeHtml(customer.name), detailHtml: escapeHtml(customer.phone || '') }));
+  }
+  function partyOptions() {
+    return customerOptions().concat((data.suppliers || []).map(supplier => ({ value: supplier.name, label: supplier.name, search: supplier.name + ' ' + (supplier.phone || ''), labelHtml: escapeHtml(supplier.name), detailHtml: escapeHtml(supplier.phone || '') })));
+  }
+  function warehouseProductOptions() {
+    let warehouse = {};
+    try { warehouse = JSON.parse(localStorage.getItem('warehouse_data_cache') || '{}'); } catch (error) {}
+    return (warehouse.products || []).map(product => ({
+      value: product.name,
+      label: product.name,
+      search: [product.brand, product.name, product.sku, product.net].join(' '),
+      labelHtml: escapeHtml(product.name),
+      detailHtml: escapeHtml([product.brand, product.sku, product.net + 'kg'].filter(Boolean).join(' · '))
+    }));
+  }
+  function financeProductOptions() {
+    return (data.products || []).map(product => ({
+      value: product.name,
+      label: product.name,
+      search: [product.brand, product.name, product.spec].join(' '),
+      labelHtml: escapeHtml(product.name),
+      detailHtml: escapeHtml([product.brand, product.spec].filter(Boolean).join(' · '))
+    }));
+  }
+  function attachFreeSearch(input, provider, afterChoose) {
+    if (!input || input._customAutocompleteAttached) return;
+    input._customAutocompleteAttached = true;
+    input.autocomplete = 'off';
+    const onChoose = option => {
+      input.value = option.value;
+      if (afterChoose) afterChoose(input);
+      closeDropdown();
+    };
+    input.addEventListener('focus', () => openDropdown(input, filtered(provider(), ''), onChoose));
+    input.addEventListener('input', () => openDropdown(input, filtered(provider(), input.value), onChoose));
+    bindKeyboard(input, provider, onChoose);
+  }
+
+  function scanAutocompletes(root) {
+    const scope = root && root.querySelectorAll ? root : document;
+    scope.querySelectorAll('input[list]').forEach(attachDatalistInput);
+    scope.querySelectorAll('#view-warehouse select, #view-products select, #warehouse-overlays select').forEach(select => {
+      if (/(Brand|Name|Sku|Net)$/.test(select.id)) attachProductSelect(select);
+    });
+    attachFreeSearch(document.getElementById('wh-productSearch'), warehouseProductOptions, input => {
+      if (window.wh && typeof window.wh.searchProducts === 'function') window.wh.searchProducts();
+    });
+    attachFreeSearch(document.getElementById('productQuickSearch'), financeProductOptions, input => {
+      if (typeof filterProductOptions === 'function') filterProductOptions();
+    });
+    attachFreeSearch(document.getElementById('statementCustomerSearch'), customerOptions, input => input.dispatchEvent(new Event('input', { bubbles: true })));
+    attachFreeSearch(document.getElementById('salesSearch'), customerOptions, input => input.dispatchEvent(new Event('keyup', { bubbles: true })));
+    attachFreeSearch(document.getElementById('transactionSearch'), partyOptions, input => input.dispatchEvent(new Event('keyup', { bubbles: true })));
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    scanAutocompletes(document);
+    const observer = new MutationObserver(records => {
+      records.forEach(record => record.addedNodes.forEach(node => {
+        if (node.nodeType !== 1) return;
+        if (node.matches && node.matches('input[list]')) attachDatalistInput(node);
+        if (node.querySelectorAll) scanAutocompletes(node);
+      }));
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
+  document.addEventListener('scroll', positionDropdown, true);
+  window.addEventListener('resize', closeDropdown);
+  document.addEventListener('pointerdown', event => {
+    if (event.target !== dropdown && !dropdown.contains(event.target) && event.target !== activeInput) closeDropdown();
+  });
 })();
 </script>
 
