@@ -4199,11 +4199,11 @@
 <button class="btn-close-modal" id="salesImageSaveClose" type="button" onclick="closeSalesReceiptImageSaver()">关闭</button>
 </div>
 <div class="image-save-body">
-<div style="font-size: 15px; line-height: 1.7; color: #334155;">长按下方图片，选择<strong>“存储到照片”</strong>。也可以点击底部“系统分享 / 保存”，再选择“存储图像”。</div>
-<img class="image-save-preview" id="salesReceiptSaveImage" alt="已生成的销售清单，长按可存储到照片"/>
+<div style="font-size: 15px; line-height: 1.7; color: #334155;">请点击下方<strong>“系统分享 / 保存”</strong>，再选择<strong>“存储图像”</strong>。如果没有弹出系统分享，请点“打开原图”，在新页面长按图片保存。</div>
+<img class="image-save-preview" id="salesReceiptSaveImage" alt="已生成的销售清单图片预览"/>
 </div>
 <div class="image-save-actions">
-<button class="btn-close-modal" type="button" onclick="closeSalesReceiptImageSaver()">返回清单</button>
+<button class="btn-close-modal" type="button" onclick="openSalesReceiptImageInNewTab()">打开原图</button>
 <button class="btn-download" type="button" onclick="shareSalesReceiptImage()">系统分享 / 保存</button>
 </div>
 </div>
@@ -7991,6 +7991,25 @@ function deepCleanData(dataObj) {
             }
         }
 
+        function openSalesReceiptImageInNewTab() {
+            if (!salesReceiptImageExport) {
+                showToast('请重新生成销售清单图片', 'warning');
+                return;
+            }
+            try {
+                const imageUrl = URL.createObjectURL(salesReceiptImageExport.blob);
+                const opened = window.open(imageUrl, '_blank');
+                if (opened) {
+                    showToast('已打开原图，请在新页面长按图片保存', 'success');
+                } else {
+                    showToast('请允许浏览器打开新页面，然后再点“打开原图”', 'warning');
+                }
+                setTimeout(() => URL.revokeObjectURL(imageUrl), 60000);
+            } catch (error) {
+                showToast('无法打开原图，请使用“系统分享 / 保存”', 'error');
+            }
+        }
+
         function shareSalesReceiptImage() {
             if (!salesReceiptImageExport) {
                 showToast('请重新生成销售清单图片', 'warning');
@@ -8006,15 +8025,15 @@ function deepCleanData(dataObj) {
                     }).catch(error => {
                         if (error && error.name !== 'AbortError') {
                             console.error('系统分享失败:', error);
-                            showToast('无法打开系统分享，请长按图片选择“存储到照片”', 'warning');
+                            showToast('系统分享未打开，请点“打开原图”后长按图片保存', 'warning');
                         }
                     });
                 } else {
-                    showToast('请长按图片，选择“存储到照片”', 'warning');
+                    openSalesReceiptImageInNewTab();
                 }
             } catch (error) {
                 console.error('系统分享失败:', error);
-                showToast('请长按图片，选择“存储到照片”', 'warning');
+                showToast('系统分享未打开，请点“打开原图”后长按图片保存', 'warning');
             }
         }
 
