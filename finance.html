@@ -25760,19 +25760,26 @@ function showImportFromBatchModal() {
   function positionDropdown() {
     if (!activeInput || dropdown.style.display === 'none') return;
     const rect = activeInput.getBoundingClientRect();
-    const width = Math.max(rect.width, 150);
+    const viewport = window.visualViewport;
+    const viewportLeft = viewport ? viewport.offsetLeft : 0;
+    const viewportTop = viewport ? viewport.offsetTop : 0;
+    const viewportWidth = viewport ? viewport.width : window.innerWidth;
+    const viewportHeight = viewport ? viewport.height : window.innerHeight;
+    const width = Math.min(Math.max(rect.width, 150), viewportWidth - 12);
+    const left = Math.max(viewportLeft + 6, Math.min(rect.left, viewportLeft + viewportWidth - width - 6));
+    const below = viewportTop + viewportHeight - rect.bottom - 8;
+    const above = rect.top - viewportTop - 8;
+    // Mobile keyboards fire resize events. Keep the list open and use whichever
+    // side of the input has more visible space instead of closing it.
+    const showAbove = below < 140 && above > below;
+    const available = Math.max(60, showAbove ? above : below);
     dropdown.style.width = width + 'px';
-    dropdown.style.left = Math.max(6, Math.min(rect.left, window.innerWidth - width - 6)) + 'px';
-    const below = window.innerHeight - rect.bottom;
-    if (below < 260 && rect.top > 270) {
-      dropdown.style.top = 'auto';
-      dropdown.style.bottom = (window.innerHeight - rect.top + 4) + 'px';
-      dropdown.style.maxHeight = Math.min(240, rect.top - 16) + 'px';
-    } else {
-      dropdown.style.bottom = 'auto';
-      dropdown.style.top = (rect.bottom + 4) + 'px';
-      dropdown.style.maxHeight = Math.min(250, Math.max(110, below - 12)) + 'px';
-    }
+    dropdown.style.left = left + 'px';
+    dropdown.style.bottom = 'auto';
+    dropdown.style.maxHeight = Math.min(250, available) + 'px';
+    const height = dropdown.offsetHeight;
+    const top = showAbove ? rect.top - height - 4 : rect.bottom + 4;
+    dropdown.style.top = Math.max(viewportTop + 4, top) + 'px';
   }
   function paintDropdown() {
     if (!activeOptions.length) {
@@ -25977,7 +25984,19 @@ function showImportFromBatchModal() {
     observer.observe(document.body, { childList: true, subtree: true });
   });
   document.addEventListener('scroll', positionDropdown, true);
-  window.addEventListener('resize', closeDropdown);
+  let dropdownPositionFrame = 0;
+  function scheduleDropdownPosition() {
+    if (dropdownPositionFrame) cancelAnimationFrame(dropdownPositionFrame);
+    dropdownPositionFrame = requestAnimationFrame(() => {
+      dropdownPositionFrame = 0;
+      positionDropdown();
+    });
+  }
+  window.addEventListener('resize', scheduleDropdownPosition);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', scheduleDropdownPosition);
+    window.visualViewport.addEventListener('scroll', scheduleDropdownPosition);
+  }
   document.addEventListener('pointerdown', event => {
     if (event.target !== dropdown && !dropdown.contains(event.target) && event.target !== activeInput) closeDropdown();
   });
