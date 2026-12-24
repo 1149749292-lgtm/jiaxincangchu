@@ -17267,6 +17267,17 @@ async function doExecuteImport() {
         return true;
       });
 
+      // 最新日期排在最前面；跨日期批次按批次内最新日期排序。
+      filtered.sort((a, b) => {
+        const latestDate = batch => {
+          const itemDates = (batch.items || []).map(item => String(item.date || '').split('T')[0]).filter(Boolean);
+          const rangeDate = batch.dateRange && batch.dateRange.max;
+          const batchDate = String(batch.date || '').split('T')[0];
+          return [rangeDate, batchDate, ...itemDates].filter(Boolean).sort().pop() || '';
+        };
+        return latestDate(b).localeCompare(latestDate(a));
+      });
+
       const container = document.getElementById('wh-flowContainer');
       if (filtered.length === 0) {
         container.innerHTML = '<div class="empty-state"><div class="icon">📭</div><h3>暂无流水记录</h3><p>请先进行入库或出库操作</p></div>';
@@ -17281,10 +17292,11 @@ async function doExecuteImport() {
           batch.dateRange.min : `${batch.dateRange.min} 至 ${batch.dateRange.max}`;
 
         // 如果是产品筛选，只显示相关产品
-        let displayItems = batch.items;
+        let displayItems = [...batch.items];
         if (filteredProductIds.length > 0) {
-          displayItems = batch.items.filter(item => filteredProductIds.includes(item.productId));
+          displayItems = displayItems.filter(item => filteredProductIds.includes(item.productId));
         }
+        displayItems.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 
         const totalQty = displayItems.reduce((sum, item) => sum + item.qty, 0);
 
@@ -25880,6 +25892,15 @@ function showImportFromBatchModal() {
     input.setAttribute('data-lpignore', 'true');
     input.className = select.className + ' product-autocomplete-input';
     input.style.cssText = select.style.cssText + ';width:100%;box-sizing:border-box;background-color:#fff;';
+    if (select.closest('#wh-stock, #wh-flow')) {
+      // Inventory viewing only needs tap-to-select; readonly prevents the mobile
+      // keyboard while preserving the custom dropdown and original select value.
+      input.readOnly = true;
+      input.inputMode = 'none';
+      input.setAttribute('inputmode', 'none');
+      input.style.cursor = 'pointer';
+      input.style.caretColor = 'transparent';
+    }
     input.placeholder = select.options[0] ? select.options[0].textContent : '输入关键字搜索';
     select._productAutocompleteInput = input;
     select._productAutocompleteOriginalDisplay = select.style.display;
