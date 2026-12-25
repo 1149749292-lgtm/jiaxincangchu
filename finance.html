@@ -1647,6 +1647,26 @@
             font-size: 48px;
             margin-bottom: 12px;
         }
+        @media (max-width: 640px) {
+            #view-shareholders .shareholder-backup-row {
+                flex-direction: column !important;
+                align-items: stretch !important;
+            }
+            #view-shareholders .shareholder-backup-actions {
+                flex-wrap: wrap !important;
+                align-items: stretch !important;
+            }
+            #view-shareholders .shareholder-backup-actions > span {
+                width: 100% !important;
+                margin-bottom: 4px !important;
+            }
+            #view-shareholders .shareholder-backup-actions .inventory-jump-btn {
+                flex: 1 1 96px !important;
+                min-width: 0 !important;
+                justify-content: center !important;
+                white-space: nowrap !important;
+            }
+        }
 </style>
 <style>.warehouse-ui{
       --primary: #2563eb;
@@ -2373,9 +2393,9 @@
 <tbody class="divide-y divide-gray-200" id="shareholderList"></tbody>
 </table>
 <!-- 数据导出导入区域 - 右下角 -->
-<div style="display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 20px; padding-top: 16px; border-top: 2px solid #e5e7eb;">
-<div style="display: flex; align-items: center; gap: 8px;">
-<span style="font-size: 13px; color: #6b7280; margin-right: 8px;">💾 数据备份:</span>
+<div class="shareholder-backup-row" style="display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 20px; padding-top: 16px; border-top: 2px solid #e5e7eb;">
+<div class="shareholder-backup-actions" style="display: flex; align-items: center; gap: 8px;">
+<span style="font-size: 13px; color: #6b7280; margin-right: 8px;">💾 整体备份（财务＋仓库）:</span>
 <!-- 导出JSON按钮 -->
 <button class="inventory-jump-btn" onclick="exportAllData('json')" style="background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); padding: 8px 14px; font-size: 12px;">
 <span style="font-size: 14px;">📄</span>
@@ -2864,7 +2884,6 @@
 <div class="btn-group" style="margin-top: 0;">
 <button class="btn btn-primary" onclick="wh.filterFlow()">🔍 筛选</button>
 <button class="btn btn-secondary" onclick="wh.resetFlowFilter()">🔄 重置</button>
-<button class="btn btn-success" onclick="wh.safeExportFlowToExcel()">📊 导出明细</button>
 </div>
 </div>
 </div>
@@ -2929,38 +2948,7 @@
 <button class="btn btn-primary" onclick="wh.downloadTemplate()">📋 下载模板</button>
 </div>
 </div>
-<!-- 数据备份与导出区域 -->
-<div style="margin-top: 24px; background: var(--card-bg); border-radius: var(--radius-xl); padding: 24px; box-shadow: var(--shadow); border: 1px solid var(--border);">
-<div style="font-size: 18px; font-weight: 700; color: var(--text-primary); margin-bottom: 16px; display: flex; align-items: center; gap: 10px;">
-<span>💾</span> 数据备份与导出
-      </div>
-<div style="font-size: 14px; color: var(--text-secondary); margin-bottom: 20px; line-height: 1.6;">
-        定期备份数据，防止意外丢失。导出后可在其他设备导入恢复，或作为历史存档。
-      </div>
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
-<button class="btn btn-primary" onclick="wh.exportAllDataJSON()" style="display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 20px; font-size: 15px;">
-<span style="font-size: 32px;">📄</span>
-<span style="font-weight: 700;">导出 JSON</span>
-<span style="font-size: 12px; color: rgba(255,255,255,0.8); font-weight: normal;">完整数据备份</span>
-</button>
-<button class="btn btn-success" onclick="wh.exportAllDataExcel()" style="display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 20px; font-size: 15px;">
-<span style="font-size: 32px;">📊</span>
-<span style="font-weight: 700;">导出 Excel</span>
-<span style="font-size: 12px; color: rgba(255,255,255,0.8); font-weight: normal;">多表格式备份</span>
-</button>
-<div style="position: relative; width: 100%; min-height: 44px;">
-<input accept=".json" id="wh-jsonImportInput" onchange="wh.handleJSONImport(this)" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 100; font-size: 0; padding: 0; margin: 0; border: none;" type="file"/>
-<div style="display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 20px; font-size: 15px; background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%); color: white; border-radius: var(--radius); box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3); width: 100%; min-height: 44px; justify-content: center; font-weight: 700; pointer-events: none;">
-<span style="font-size: 32px;">📥</span>
-<span style="font-weight: 700;">导入JSON备份</span>
-<span style="font-size: 12px; color: rgba(255,255,255,0.8); font-weight: normal;">完整数据恢复</span>
 </div>
-</div>
-</div>
-<div style="margin-top: 16px; padding: 12px; background: var(--bg); border-radius: var(--radius); font-size: 13px; color: var(--text-secondary);">
-        💡 <strong>提示：</strong>建议每月15号和25号各备份一次。JSON格式可直接导入恢复，Excel格式便于查看和编辑。
-      </div>
-</div></div>
 <!-- 手动出入库页面 -->
 <div class="page" id="wh-manual">
 <div class="card">
@@ -12926,10 +12914,27 @@ function resetExpenseFilters() {
 
         // ==================== 数据备份与导出功能 ====================
 
-        // 导出所有数据
+        function getWarehouseBackupData() {
+            try {
+                const warehouseData = JSON.parse(localStorage.getItem('warehouse_data_cache') || '{}');
+                return warehouseData && typeof warehouseData === 'object' ? warehouseData : {};
+            } catch (error) {
+                console.error('读取仓库备份数据失败:', error);
+                return {};
+            }
+        }
+
+        // 导出财务和仓库的整体数据
         function exportAllData(format = 'json') {
             if (!checkExportImportPermission()) return;
 
+            const warehouseBackup = getWarehouseBackupData();
+            const warehouseProducts = Array.isArray(warehouseBackup.products) ? warehouseBackup.products : [];
+            const warehouseStock = warehouseBackup.stock || {};
+            const warehouseBatches = Array.isArray(warehouseBackup.batches) ? warehouseBackup.batches : [];
+            const warehouseProfitBatches = Array.isArray(warehouseBackup.profitBatches) ? warehouseBackup.profitBatches : [];
+            const warehouseCartons = warehouseBackup.cartons || {};
+            const warehouseCartonTypes = warehouseCartons.customTypes || warehouseCartons.types || [];
             const date = new Date();
             const dateStr = date.toISOString().split('T')[0];
             const timeStr = date.toTimeString().slice(0,5).replace(':', '');
@@ -13038,17 +13043,91 @@ function resetExpenseFilters() {
                 })));
                 XLSX.utils.book_append_sheet(wb, shareholdersWs, '股东投资');
 
-                // 导出Excel文件
-                XLSX.writeFile(wb, `佳信水产财务数据备份_${dateStr}_${timeStr}.xlsx`);
+                // 9. 仓库产品数据表（含当前库存）
+                const warehouseProductsWs = XLSX.utils.json_to_sheet(warehouseProducts.map(p => ({
+                    'ID': p.id,
+                    '品牌': p.brand || '',
+                    '品名': p.name || '',
+                    '规格': p.sku || p.spec || '',
+                    '净重(kg)': p.net ?? p.defaultWeight ?? '',
+                    '毛重(kg)': p.gross || '',
+                    '售价(元)': p.price || 0,
+                    '加工费(元/吨)': p.processFee || 0,
+                    '包装费(元/件)': p.packCost || 0,
+                    '纸箱费(元/件)': p.cartonCost || 0,
+                    '单位': p.unit || '件',
+                    '备注': p.remark || '',
+                    '当前库存': Number(warehouseStock[p.id]) || 0
+                })));
+                XLSX.utils.book_append_sheet(wb, warehouseProductsWs, '仓库产品');
 
-                showToast(`✅ Excel导出成功！共导出8个工作表`);
+                // 10. 仓库出入库流水表
+                const warehouseFlowData = warehouseBatches.flatMap(batch => (batch.items || []).map(item => ({
+                    '批次ID': batch.id,
+                    '类型': batch.type === 'in' ? '入库' : '出库',
+                    '日期': item.date || batch.date || '',
+                    '品牌': item.brand || '',
+                    '品名': item.name || '',
+                    '规格': item.sku || '',
+                    '净重(kg)': item.net || '',
+                    '数量(件)': item.qty || 0,
+                    '客户': batch.type === 'out' ? (batch.customer || '') : '',
+                    '销售单号': batch.type === 'out' ? (batch.invoiceNo || '') : '',
+                    '备注': item.remark || batch.remark || ''
+                })));
+                const warehouseFlowWs = XLSX.utils.json_to_sheet(warehouseFlowData);
+                XLSX.utils.book_append_sheet(wb, warehouseFlowWs, '仓库出入库流水');
+
+                // 11. 仓库当前库存表
+                const warehouseStockWs = XLSX.utils.json_to_sheet(warehouseProducts.map(p => ({
+                    'ID': p.id,
+                    '品牌': p.brand || '',
+                    '品名': p.name || '',
+                    '规格': p.sku || p.spec || '',
+                    '净重(kg)': p.net ?? p.defaultWeight ?? '',
+                    '当前库存(件)': Number(warehouseStock[p.id]) || 0,
+                    '售价(元)': p.price || 0,
+                    '库存货值(元)': (Number(warehouseStock[p.id]) || 0) * (Number(p.price) || 0)
+                })));
+                XLSX.utils.book_append_sheet(wb, warehouseStockWs, '仓库当前库存');
+
+                // 12. 仓库批次利润表
+                const warehouseProfitWs = XLSX.utils.json_to_sheet(warehouseProfitBatches.map(pb => ({
+                    '批次名称': pb.name || '',
+                    '日期': pb.date || '',
+                    '原料重量(斤)': pb.rawWeight || 0,
+                    '原料单价': pb.rawPrice || 0,
+                    '原料成本': pb.rawCost || 0,
+                    '成品总重(kg)': pb.totalWeight || 0,
+                    '总销售额': pb.totalSales || 0,
+                    '总成本': pb.totalCost || 0,
+                    '净利润': pb.profit || 0,
+                    '出品率(%)': pb.yieldRate || 0
+                })));
+                XLSX.utils.book_append_sheet(wb, warehouseProfitWs, '仓库批次利润');
+
+                // 13. 仓库纸箱库存表
+                const warehouseCartonWs = XLSX.utils.json_to_sheet(warehouseCartonTypes.map(c => ({
+                    'ID': c.id,
+                    '纸箱名称': c.name || '',
+                    '规格': c.spec || '',
+                    '品牌': c.brand || '',
+                    '单位': c.unit || '',
+                    '当前库存': Number((warehouseCartons.stock || {})[c.id]) || 0
+                })));
+                XLSX.utils.book_append_sheet(wb, warehouseCartonWs, '仓库纸箱库存');
+
+                // 导出Excel文件
+                XLSX.writeFile(wb, `佳信水产财务仓库整体备份_${dateStr}_${timeStr}.xlsx`);
+
+                showToast(`✅ Excel导出成功！共导出13个工作表，包含财务和仓库数据`);
             } else {
-                // 导出为JSON格式（原有逻辑）
+                // JSON保留财务与仓库的完整原始字段，可用于整体备份。
                 const exportData = {
                     exportTime: new Date().toISOString(),
                     exportDate: new Date().toLocaleString('zh-CN'),
-                    version: 'v6.0',
-                    systemName: '佳信水产财务系统',
+                    version: 'v6.1.1',
+                    systemName: '佳信水产财务仓库一体版',
                     data: {
                         suppliers: data.suppliers || [],
                         customers: data.customers || [],
@@ -13057,10 +13136,13 @@ function resetExpenseFilters() {
                         salesOrders: data.salesOrders || [],
                         transactions: data.transactions || [],
                         expenses: data.expenses || [],
+                        expensePayments: data.expensePayments || [],
                         shareholders: data.shareholders || [],
+                        returns: data.returns || [],
                         lastPurchaseDocNumber: data.lastPurchaseDocNumber || 0,
                         lastSalesDocNumbers: data.lastSalesDocNumbers || {}
                     },
+                    warehouse: warehouseBackup,
                     statistics: {
                         suppliers: (data.suppliers || []).length,
                         customers: (data.customers || []).length,
@@ -13069,7 +13151,12 @@ function resetExpenseFilters() {
                         salesOrders: (data.salesOrders || []).length,
                         transactions: (data.transactions || []).length,
                         expenses: (data.expenses || []).length,
-                        shareholders: (data.shareholders || []).length
+                        shareholders: (data.shareholders || []).length,
+                        warehouseProducts: warehouseProducts.length,
+                        warehouseStock: Object.keys(warehouseStock).length,
+                        warehouseBatches: warehouseBatches.length,
+                        warehouseProfitBatches: warehouseProfitBatches.length,
+                        warehouseCartons: warehouseCartonTypes.length
                     }
                 };
 
@@ -13079,14 +13166,14 @@ function resetExpenseFilters() {
                 const url = URL.createObjectURL(dataBlob);
                 const link = document.createElement('a');
                 link.href = url;
-                link.download = `佳信水产财务数据备份_${dateStr}_${timeStr}.json`;
+                link.download = `佳信水产财务仓库整体备份_${dateStr}_${timeStr}.json`;
 
                 document.body.appendChild(link);
                 link.click();
                 document.body.removeChild(link);
                 URL.revokeObjectURL(url);
 
-                showToast('✅ JSON导出成功！文件已保存到下载文件夹');
+                showToast('✅ JSON导出成功！已包含财务和仓库完整数据');
             }
 
             // 记录本次导出时间（用于15/25号提醒）
