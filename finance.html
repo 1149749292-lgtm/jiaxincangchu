@@ -5392,6 +5392,15 @@ function deepCleanData(dataObj) {
                 updateSyncStatus('error', '云端连接失败：当前为本机模式');
             }
 
+            const repairedReturnCount = repairReturnedSalesOrders();
+            if (repairedReturnCount > 0) {
+                data._localDirty = true;
+                data._localSavedAt = Date.now();
+                persistLocalData(data);
+                if (isOnline && !initWarning) shouldResumeSync = true;
+                showToast(`✅ 已按实际退货明细修正 ${repairedReturnCount} 张销售单的剩余金额`);
+            }
+
             initPurchaseTable();
 
             // 安全初始化各模块（防止单个模块失败影响整体）
@@ -7348,21 +7357,155 @@ function deepCleanData(dataObj) {
             renderSalesList();
         }
 
+        function roundSalesMoney(value) {
+            return Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+        }
+
+        function getSalesItemAmount(item) {
+            const storedTotal = Number(item && item.total);
+            if (item && item.total !== '' && item.total !== null && item.total !== undefined && Number.isFinite(storedTotal)) {
+                return storedTotal;
+            }
+            const qty = Number(item && item.qty) || 0;
+            const weight = Number(item && item.weight) || 0;
+            const price = Number(item && item.price) || 0;
+            return item && item.priceType === 'piece' ? qty * price : qty * weight * price;
+        }
+
+        function getSalesReturnItemAmount(originalItem, returnItem) {
+            const storedTotal = Number(returnItem && returnItem.total);
+            if (returnItem && returnItem.total !== '' && returnItem.total !== null && returnItem.total !== undefined && Number.isFinite(storedTotal)) {
+                return storedTotal;
+            }
+            const qty = Number(returnItem && returnItem.qty) || 0;
+            const weight = Number(returnItem && returnItem.weight !== undefined ? returnItem.weight : originalItem.weight) || 0;
+            const price = Number(returnItem && returnItem.price !== undefined ? returnItem.price : originalItem.price) || 0;
+            return originalItem.priceType === 'piece' ? qty * price : qty * weight * price;
+        }
+
+        // 原单金额以商品明细为准，退货金额以实际退货明细为准。
+        // 不再信任可能过期的 originalTotalAmount，避免部分退货把剩余金额算丢。
+        function calculateSalesReturnSummary(order) {
+            const items = Array.isArray(order.items) ? order.items : [];
+            const returnItems = order.isReturned && Array.isArray(order.returnItems) ? order.returnItems : [];
+            const lines = items.map(item => {
+                const originalQty = Math.max(0, Number(item.qty) || 0);
+                const originalAmount = roundSalesMoney(getSalesItemAmount(item));
+                const returnItem = returnItems.find(ri => String(ri.seq) === String(item.seq)) || null;
+                const requestedReturnQty = returnItem ? Math.max(0, Number(returnItem.qty) || 0) : 0;
+                const returnQty = Math.min(originalQty, requestedReturnQty);
+                const hasReturn = returnQty > 0;
+                const isFullReturn = hasReturn && returnQty >= originalQty;
+                const returnAmount = hasReturn ? roundSalesMoney(getSalesReturnItemAmount(item, returnItem)) : 0;
+                return {
+                    item,
+                    returnItem,
+                    originalQty,
+                    originalAmount,
+                    returnQty,
+                    hasReturn,
+                    isFullReturn,
+                    returnAmount,
+                    remainingQty: Math.max(0, originalQty - returnQty),
+                    remainingAmount: isFullReturn ? 0 : Math.max(0, roundSalesMoney(originalAmount - returnAmount))
+                };
+            });
+            const originalAmount = roundSalesMoney(lines.reduce((sum, line) => sum + line.originalAmount, 0));
+            const originalQty = lines.reduce((sum, line) => sum + line.originalQty, 0);
+            const returnedQty = lines.reduce((sum, line) => sum + line.returnQty, 0);
+            const isFullReturn = order.isReturned && items.length > 0 && lines.every(line => line.isFullReturn);
+            const itemReturnAmount = roundSalesMoney(lines.reduce((sum, line) => sum + line.returnAmount, 0));
+            const returnAmount = order.isReturned
+                ? (isFullReturn ? originalAmount : Math.min(originalAmount, itemReturnAmount))
+                : 0;
+            return {
+                lines,
+                originalAmount,
+                originalQty,
+                returnedQty,
+                remainingQty: Math.max(0, originalQty - returnedQty),
+                isFullReturn,
+                returnAmount,
+                remainingAmount: order.isReturned ? Math.max(0, roundSalesMoney(originalAmount - returnAmount)) : originalAmount
+            };
+        }
+
+        // 兼容旧版本已经算错的部分退货订单；只修正财务净额，不触碰仓库或收付款流水。
+        function repairReturnedSalesOrders() {
+            let repairedCount = 0;
+            (data.salesOrders || []).forEach(order => {
+                if (!order.isReturned || !Array.isArray(order.returnItems) || order.returnItems.length === 0) return;
+                const summary = calculateSalesReturnSummary(order);
+                const paidAmount = Number(order.paidAmount) || 0;
+                const remainingAmount = Math.max(0, roundSalesMoney(summary.remainingAmount - paidAmount));
+                const paymentStatus = summary.remainingAmount === 0
+                    ? (paidAmount > 0 ? 'paid' : 'unpaid')
+                    : (remainingAmount === 0 ? 'paid' : (paidAmount > 0 ? 'partial' : 'unpaid'));
+                const returnType = summary.isFullReturn ? 'full' : 'partial';
+                const chineseAmount = numberToChinese(summary.remainingAmount);
+                let changed = Number(order.originalTotalAmount) !== summary.originalAmount ||
+                    Number(order.returnAmount) !== summary.returnAmount ||
+                    Number(order.totalAmount) !== summary.remainingAmount ||
+                    Number(order.remainingAmount) !== remainingAmount ||
+                    order.returnType !== returnType ||
+                    order.paymentStatus !== paymentStatus ||
+                    order.chineseAmount !== chineseAmount;
+
+                (data.returns || []).filter(record => record.orderId === order.id).forEach(record => {
+                    if (Number(record.originalAmount) !== summary.originalAmount ||
+                        Number(record.returnAmount) !== summary.returnAmount ||
+                        record.returnType !== returnType) {
+                        changed = true;
+                    }
+                    record.originalAmount = summary.originalAmount;
+                    record.returnAmount = summary.returnAmount;
+                    record.returnType = returnType;
+                });
+
+                if (!changed) return;
+                order.originalTotalAmount = summary.originalAmount;
+                order.returnAmount = summary.returnAmount;
+                order.totalAmount = summary.remainingAmount;
+                order.remainingAmount = remainingAmount;
+                order.paymentStatus = paymentStatus;
+                order.returnType = returnType;
+                order.chineseAmount = chineseAmount;
+                order._lastModified = Date.now();
+                repairedCount++;
+            });
+            return repairedCount;
+        }
+
         function showSalesReceipt(order) {
+            const returnSummary = calculateSalesReturnSummary(order);
+            const receiptTotalAmount = order.isReturned ? returnSummary.remainingAmount : (Number(order.totalAmount) || 0);
+            const receiptChineseAmount = order.isReturned ? numberToChinese(receiptTotalAmount) : (order.chineseAmount || numberToChinese(receiptTotalAmount));
             let tableRows = '';
             for (let i = 1; i <= 11; i++) {
                 const item = order.items.find(it => it.seq === i);
                 if (item) {
-                    const isReturnedItem = order.isReturned && order.returnItems && order.returnItems.some(ri => ri.seq === item.seq);
-                    const returnItem = isReturnedItem ? order.returnItems.find(ri => ri.seq === item.seq) : null;
-                    const returnQty = returnItem ? returnItem.qty : 0;
-                    const rowStyle = isReturnedItem ? 'background: #fef2f2;' : '';
-                    const cellStyle = isReturnedItem ? 'text-decoration: line-through; color: #9ca3af;' : '';
-                    const qtyDisplay = isReturnedItem ? `<span style="text-decoration: line-through; color: #9ca3af;">${item.qty}</span> <span style="color: #dc2626; font-weight: bold;">(退${returnQty})</span>` : item.qty;
-                    const amountDisplay = isReturnedItem ? `<span style="text-decoration: line-through; color: #9ca3af;">${item.total}</span> <span style="color: #dc2626; font-weight: bold;">已退</span>` : `<span style="color: #c00; font-weight: bold;">${item.total}</span>`;
-                    const remarkDisplay = isReturnedItem ? `<span style="color: #dc2626;">【已退】${item.remark || ''}</span>` : (item.remark || '');
+                    const lineSummary = returnSummary.lines.find(line => String(line.item.seq) === String(item.seq));
+                    const isReturnedItem = lineSummary && lineSummary.hasReturn;
+                    const isFullReturnedItem = lineSummary && lineSummary.isFullReturn;
+                    const isPartialReturnedItem = isReturnedItem && !isFullReturnedItem;
+                    const returnQty = lineSummary ? lineSummary.returnQty : 0;
+                    const rowStyle = isFullReturnedItem ? 'background: #fef2f2;' : (isPartialReturnedItem ? 'background: #fff7ed;' : '');
+                    const cellStyle = isFullReturnedItem ? 'text-decoration: line-through; color: #9ca3af;' : '';
+                    const partialCellStyle = isPartialReturnedItem ? 'height: 46px; white-space: normal; line-height: 1.35;' : '';
+                    let qtyDisplay = item.qty;
+                    let amountDisplay = `<span style="color: #c00; font-weight: bold;">${item.total}</span>`;
+                    let remarkDisplay = item.remark || '';
+                    if (isFullReturnedItem) {
+                        qtyDisplay = `<span style="text-decoration: line-through; color: #9ca3af;">${item.qty}</span> <span style="color: #dc2626; font-weight: bold;">(退${returnQty})</span>`;
+                        amountDisplay = `<span style="text-decoration: line-through; color: #9ca3af;">${item.total}</span> <span style="color: #dc2626; font-weight: bold;">已退</span>`;
+                        remarkDisplay = `<span style="color: #dc2626;">【已退】${item.remark || ''}</span>`;
+                    } else if (isPartialReturnedItem) {
+                        qtyDisplay = `<span>${item.qty}</span> <span style="color: #dc2626; font-weight: bold;">退${returnQty}</span><br><span style="color: #047857; font-weight: bold;">剩${lineSummary.remainingQty}</span>`;
+                        amountDisplay = `<span style="text-decoration: line-through; color: #9ca3af; font-size: 11px;">${lineSummary.originalAmount.toFixed(2)}</span><br><span style="color: #c00; font-weight: bold;">剩${lineSummary.remainingAmount.toFixed(2)}</span>`;
+                        remarkDisplay = `<span style="color: #dc2626; font-weight: bold;">【部分退】</span>${item.remark || ''}`;
+                    }
 
-                    tableRows += `<tr style="${rowStyle}"><td class="td-seq" style="${cellStyle}">${item.seq}</td><td class="td-product" style="${cellStyle}">${item.name}</td><td class="td-spec" style="${cellStyle}">${item.spec}</td><td class="td-brand" style="${cellStyle}">${item.brand}</td><td class="td-qty">${qtyDisplay}</td><td class="td-weight" style="${cellStyle}">${formatWeight(item.weight)}</td><td class="td-price" style="${cellStyle}">${item.price}</td><td class="td-amount">${amountDisplay}</td><td class="td-remark">${remarkDisplay}</td></tr>`;
+                    tableRows += `<tr style="${rowStyle}"><td class="td-seq" style="${cellStyle}${partialCellStyle}">${item.seq}</td><td class="td-product" style="${cellStyle}${partialCellStyle}">${item.name}</td><td class="td-spec" style="${cellStyle}${partialCellStyle}">${item.spec}</td><td class="td-brand" style="${cellStyle}${partialCellStyle}">${item.brand}</td><td class="td-qty" style="${partialCellStyle}">${qtyDisplay}</td><td class="td-weight" style="${cellStyle}${partialCellStyle}">${formatWeight(item.weight)}</td><td class="td-price" style="${cellStyle}${partialCellStyle}">${item.price}</td><td class="td-amount" style="${partialCellStyle}">${amountDisplay}</td><td class="td-remark" style="${partialCellStyle}">${remarkDisplay}</td></tr>`;
                 } else {
                     tableRows += `<tr><td class="td-seq">${i}</td><td class="td-product"></td><td class="td-spec"></td><td class="td-brand"></td><td class="td-qty"></td><td class="td-weight"></td><td class="td-price"></td><td class="td-amount"></td><td class="td-remark"></td></tr>`;
                 }
@@ -7379,7 +7522,7 @@ function deepCleanData(dataObj) {
                     <div style="position: relative; display: flex; justify-content: space-between; align-items: center; margin: 0 30px; padding: 25px 0 20px 0; border-bottom: 2px solid #000;">
                         <div style="flex: 1; text-align: center; font-size: 32px; font-weight: bold; letter-spacing: 12px;">
                             佳信水产销售清单
-                            ${order.isReturned ? `<div style="font-size: 16px; color: #dc2626; margin-top: 6px; font-weight: 700;">【已退货】退货金额：¥${order.returnAmount.toFixed(2)} ${order.returnReason ? '| ' + order.returnReason : ''}</div>` : ''}
+                            ${order.isReturned ? `<div style="font-size: 16px; color: #dc2626; margin-top: 6px; font-weight: 700;">【${returnSummary.isFullReturn ? '全部退货' : '部分退货'}】退货金额：¥${returnSummary.returnAmount.toFixed(2)} ${order.returnReason ? '| ' + order.returnReason : ''}</div>` : ''}
                         </div>
                         <div style="position: absolute; right: 0; top: 50%; transform: translateY(-50%); font-size: 14px; font-weight: bold; color: #1e40af; border: 1px solid #1e40af; padding: 4px 8px; border-radius: 4px; background: #dbeafe;">
                             单号: ${order.docNumber || order.id.slice(-6)}
@@ -7404,8 +7547,8 @@ function deepCleanData(dataObj) {
                         <tbody>${tableRows}</tbody>
                     </table>
                     <table class="sales-list-main-table" style="border-top: none;">
-                        <tr class="sales-list-total-row"><td colspan="4" class="sales-list-total-label">合计数量</td><td class="sales-list-total-qty">${order.totalQty}</td><td colspan="4"></td></tr>
-                        <tr class="sales-list-chinese-row"><td colspan="2" class="sales-list-chinese-label">合计金额大写:</td><td colspan="4" class="sales-list-chinese-amount">${order.chineseAmount}</td><td class="sales-list-number-label">合计金额:</td><td colspan="2" class="sales-list-number-amount">¥${order.totalAmount.toFixed(2)}</td></tr>
+                        <tr class="sales-list-total-row"><td colspan="4" class="sales-list-total-label">${order.isReturned ? '剩余数量' : '合计数量'}</td><td class="sales-list-total-qty">${order.isReturned ? returnSummary.remainingQty : order.totalQty}</td><td colspan="4" style="color: #6b7280; font-size: 12px;">${order.isReturned ? `原${returnSummary.originalQty}件，退${returnSummary.returnedQty}件` : ''}</td></tr>
+                        <tr class="sales-list-chinese-row"><td colspan="2" class="sales-list-chinese-label">合计金额大写:</td><td colspan="4" class="sales-list-chinese-amount">${receiptChineseAmount}</td><td class="sales-list-number-label">合计金额:</td><td colspan="2" class="sales-list-number-amount">¥${receiptTotalAmount.toFixed(2)}</td></tr>
                     </table>
                     <div class="sales-list-bottom-section">
                         <div class="sales-list-payment-area">
@@ -7527,7 +7670,7 @@ function deepCleanData(dataObj) {
             const returnDate = document.getElementById('returnDate').value;
             const returnReason = document.getElementById('returnReason').value.trim();
             const returnTotalText = document.getElementById('returnTotalAmount').value;
-            const returnAmount = parseFloat(returnTotalText.replace('¥', '')) || 0;
+            let returnAmount = parseFloat(returnTotalText.replace('¥', '')) || 0;
 
             if (!returnDate) {
                 showToast('⚠️ 请选择退货日期', 'warning');
@@ -7539,6 +7682,7 @@ function deepCleanData(dataObj) {
             }
 
             const returnItems = [];
+            let hasInvalidReturnQty = false;
             document.querySelectorAll('.return-item-row').forEach(row => {
                 const checkbox = row.querySelector('.return-item-check');
                 if (checkbox && checkbox.checked) {
@@ -7549,6 +7693,9 @@ function deepCleanData(dataObj) {
                     const weight = parseFloat(row.dataset.weight) || 0;
                     const priceType = row.dataset.priceType || 'kg';
 
+                    if (originalItem && (returnQty < 0 || returnQty > (Number(originalItem.qty) || 0))) {
+                        hasInvalidReturnQty = true;
+                    }
                     if (returnQty > 0 && originalItem) {
                         let itemTotal = 0;
                         if (priceType === 'piece') {
@@ -7571,8 +7718,13 @@ function deepCleanData(dataObj) {
                 }
             });
 
-            if (!order.originalTotalAmount) {
-                order.originalTotalAmount = order.totalAmount;
+            if (hasInvalidReturnQty) {
+                showToast('⚠️ 退货数量不能超过原单数量', 'warning');
+                return;
+            }
+            if (returnItems.length === 0) {
+                showToast('⚠️ 请填写实际退货数量', 'warning');
+                return;
             }
 
             order.isReturned = true;
@@ -7580,27 +7732,13 @@ function deepCleanData(dataObj) {
             order.returnReason = returnReason;
             order.returnItems = returnItems;
 
-            // 检查是否所有产品都被完全退货（勾选的产品数量等于原数量，且覆盖了所有产品）
-            const allItemsChecked = order.items.every(originalItem => {
-                const returnedItem = returnItems.find(ri => ri.seq === originalItem.seq);
-                return returnedItem && returnedItem.qty >= originalItem.qty;
-            });
-
-            if (allItemsChecked && returnItems.length === order.items.length) {
-                // 全部退货：订单金额直接归零
-                order.returnType = 'full';
-                order.returnAmount = order.originalTotalAmount;
-                order.totalAmount = 0;
-                order.remainingAmount = 0;
-                order.chineseAmount = numberToChinese(0);
-            } else {
-                // 部分退货：按实际退货金额计算
-                order.returnType = 'partial';
-                order.returnAmount = returnAmount;
-                const newTotalAmount = order.originalTotalAmount - returnAmount;
-                order.totalAmount = newTotalAmount;
-                order.chineseAmount = numberToChinese(newTotalAmount);
-            }
+            const returnSummary = calculateSalesReturnSummary(order);
+            order.originalTotalAmount = returnSummary.originalAmount;
+            order.returnType = returnSummary.isFullReturn ? 'full' : 'partial';
+            order.returnAmount = returnSummary.returnAmount;
+            order.totalAmount = returnSummary.remainingAmount;
+            order.chineseAmount = numberToChinese(returnSummary.remainingAmount);
+            returnAmount = returnSummary.returnAmount;
 
             // 更新付款状态
             if (order.totalAmount === 0) {
@@ -7668,9 +7806,9 @@ function deepCleanData(dataObj) {
                 docNumber: order.docNumber || order.id.slice(-6),
                 customerId: order.customerId,
                 customerName: order.customerName,
-                originalAmount: order.originalTotalAmount || order.totalAmount + returnAmount,
+                originalAmount: order.originalTotalAmount,
                 returnAmount: returnAmount,
-                returnType: returnAmount >= (order.originalTotalAmount || order.totalAmount + returnAmount) ? 'full' : 'partial',
+                returnType: order.returnType,
                 returnReason: returnReason,
                 items: returnItems.map(item => ({
                     seq: item.seq,
